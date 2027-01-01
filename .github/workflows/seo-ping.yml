@@ -1,0 +1,136 @@
+# ╔══════════════════════════════════════════════════════════════════════╗
+# ║  TANISH'S SETUP TOOLKIT · tanisheesh.in                              ║
+# ║  Auto-notify Bing / ChatGPT Search (IndexNow) & Bing Webmaster API.  ║
+# ║  Goes to: <repo>/.github/workflows/seo-ping.yml                      ║
+# ╚══════════════════════════════════════════════════════════════════════╝
+#
+# Runs on push to main/master (or manual dispatch) whenever INDEXNOW_KEY
+# repo variable is set and the repo has a live https:// homepage URL.
+#
+# On Vercel it first waits until the pushed commit is deployed, so the sitemap it
+# reads is the new one. Sites on other hosts have no Vercel status: it goes on
+# after two minutes.
+
+name: Search indexing ping
+
+on:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+      - ".github/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  statuses: read
+
+jobs:
+  ping:
+    if: vars.INDEXNOW_KEY != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Wait for the Vercel deployment of this commit
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUSES: repos/${{ github.repository }}/commits/${{ github.sha }}/status
+        run: |
+          # Several Vercel projects on one repo report as "Vercel – <project>".
+          filter='[.statuses[] | select(.context | startswith("Vercel")) | .state]
+            | if length == 0 then "none"
+              elif any(. == "failure" or . == "error") then "failure"
+              elif all(. == "success") then "success"
+              else "pending" end'
+          for try in $(seq 1 60); do
+            state=$(gh api "$STATUSES" --jq "$filter") || state="unknown"
+            echo "Vercel: $state"
+            case "$state" in
+              success) exit 0 ;;
+              failure) echo "::error::The Vercel deployment failed, nothing to submit."; exit 1 ;;
+              none) if [ "$try" -ge 12 ]; then echo "::notice::No Vercel deployment for this commit; submitting the live site."; exit 0; fi ;;
+            esac
+            sleep 10
+          done
+          echo "::error::The Vercel deployment did not finish within ten minutes."
+          exit 1
+
+      - name: Notify IndexNow and Bing Webmaster
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY }}
+          BING_WEBMASTER_API_KEY: ${{ secrets.BING_WEBMASTER_API_KEY }}
+        run: |
+          set -euo pipefail
+          homepage=$(gh api "repos/${REPO}" --jq '.homepage // ""' | tr -d '[:space:]')
+          if [[ "$homepage" != https://* ]]; then
+            echo "::notice::No https:// homepage configured for ${REPO}; skipping search indexing ping."
+            exit 0
+          fi
+
+          origin="${homepage%/}"
+          host=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.urlparse(sys.argv[1]).hostname or "")' "$origin")
+          key_url="${origin}/indexnow-key.txt"
+
+          # Verify key file is live before pinging IndexNow
+          live_key=$(curl -fsSL --max-time 15 "$key_url" 2>/dev/null | tr -d '[:space:]' || true)
+          if [ "$live_key" = "$INDEXNOW_KEY" ]; then
+            ORIGIN="$origin" HOST="$host" KEY_URL="$key_url" python3 - <<'PY'
+          import json, os, re, urllib.error, urllib.request
+
+          origin = os.environ["ORIGIN"]
+          host = os.environ["HOST"]
+          key = os.environ["INDEXNOW_KEY"].strip()
+          key_url = os.environ["KEY_URL"]
+
+          urls = [f"{origin}/"]
+          try:
+              with urllib.request.urlopen(f"{origin}/sitemap.xml", timeout=15) as r:
+                  xml = r.read().decode("utf-8", errors="ignore")
+                  found = list(dict.fromkeys(re.findall(r"<loc>([^<]+)</loc>", xml)))
+                  if found:
+                      urls = found[:100]
+          except Exception:
+              pass
+
+          payload = json.dumps({
+              "host": host,
+              "key": key,
+              "keyLocation": key_url,
+              "urlList": urls,
+          }).encode("utf-8")
+
+          req = urllib.request.Request(
+              "https://api.indexnow.org/indexnow",
+              data=payload,
+              headers={"Content-Type": "application/json; charset=utf-8"},
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  print(f"IndexNow pinged {len(urls)} URL(s) on {host}: HTTP {resp.status}")
+          except urllib.error.HTTPError as e:
+              print(f"::warning::IndexNow returned HTTP {e.code}")
+          PY
+          else
+            echo "::notice::${key_url} is not live or does not match INDEXNOW_KEY yet; skipping IndexNow ping."
+          fi
+
+          if [ -n "${BING_WEBMASTER_API_KEY:-}" ]; then
+            status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 \
+              -X POST "https://ssl.bing.com/webmaster/api.svc/json/SubmitFeed?apikey=${BING_WEBMASTER_API_KEY}" \
+              -H "Content-Type: application/json; charset=utf-8" \
+              -d "{\"siteUrl\":\"${origin}/\",\"feedUrl\":\"${origin}/sitemap.xml\"}" || echo "000")
+            echo "Bing Webmaster sitemap submit (${origin}/sitemap.xml): HTTP ${status}"
+          fi
+
+# ──────────────────────────────────────────────────────────────────────────
+#  Tanish Poddar
+#  Website   https://tanisheesh.in
+#  LinkedIn  https://linkedin.com/in/tanisheesh
+#  GitHub    https://github.com/tanisheesh
+#  Email     hi@tanisheesh.in
+# ──────────────────────────────────────────────────────────────────────────

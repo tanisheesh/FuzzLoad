@@ -1,11 +1,14 @@
 # ╔══════════════════════════════════════════════════════════════════════╗
 # ║  TANISH'S SETUP TOOLKIT · tanisheesh.in                              ║
-# ║  Tag-triggered GitHub Release notes.                                 ║
+# ║  Tag-triggered Release notes + GHCR Docker + automatic Zenodo DOI.   ║
 # ║  Goes to: <repo>/.github/workflows/release.yml                       ║
 # ╚══════════════════════════════════════════════════════════════════════╝
 #
-# Push a semver tag like `git tag v1.0.0 && git push origin v1.0.0`
-# to create a GitHub Release with auto-generated notes.
+# Push a two-number tag like `git tag v1.0 && git push origin v1.0` (guidelines/versioning.md):
+# - Creates a GitHub Release with auto-generated notes.
+# - If a root `Dockerfile` exists, builds & publishes `ghcr.io/<owner>/<repo>`.
+# - If `.zenodo.json` exists and `ZENODO_TOKEN` is set, archives the release to
+#   Zenodo, mints a permanent DOI, and appends the DOI to the release notes.
 
 name: Release
 
@@ -13,9 +16,17 @@ on:
   push:
     tags:
       - "v*"
+  # Finishes a release that stopped halfway, for example because Zenodo timed out.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag, for example v1.0"
+        required: true
+        type: string
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   release:
@@ -24,18 +35,182 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref_name }}
+
+      - name: Check version format
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          # Two numbers, starting at 1: v1.0, v1.1, v2.0, v2.0-rc.1. A trailing .0 is
+          # allowed only for Go modules, which need three numbers (v1.1.0).
+          if [[ ! "$TAG" =~ ^v[1-9][0-9]*\.(0|[1-9][0-9]*)(\.0)?(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Tag '$TAG' breaks the versioning rule: use v1.0, v1.1, ... v2.0 (no v0.x, no patch number). See guidelines/versioning.md."
+            exit 1
+          fi
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
           extra=""
           if [[ "$TAG" == *-* ]]; then
             extra="--prerelease"
           fi
-          gh release create "$TAG" --verify-tag --generate-notes $extra
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG exists already."
+          else
+            gh release create "$TAG" --verify-tag --generate-notes $extra
+          fi
+
+      - name: Set up Docker Buildx
+        if: hashFiles('Dockerfile') != ''
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        if: hashFiles('Dockerfile') != ''
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute lowercase image name
+        if: hashFiles('Dockerfile') != ''
+        env:
+          REPO_FULL: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${REPO_FULL,,}"
+          echo "IMAGE_NAME=${image}" >> "$GITHUB_ENV"
+          if [[ "$TAG" == *-* ]]; then
+            echo "IMAGE_TAGS=${image}:${TAG}" >> "$GITHUB_ENV"
+          else
+            echo "IMAGE_TAGS=${image}:${TAG},${image}:latest" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build and push GHCR container image
+        if: hashFiles('Dockerfile') != ''
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE_TAGS }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Archive release and mint Zenodo DOI
+        if: hashFiles('.zenodo.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          REPO_FULL: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ZENODO_TOKEN:-}" ]; then
+            echo "::notice::.zenodo.json found, but ZENODO_TOKEN secret is not set. Skipping Zenodo archive."
+            exit 0
+          fi
+
+          repo_name="${REPO_FULL##*/}"
+          archive_path="/tmp/${repo_name}-${TAG}.tar.gz"
+          git archive --format=tar.gz --prefix="${repo_name}-${TAG}/" -o "$archive_path" "$TAG"
+
+          doi=$(ARCHIVE_PATH="$archive_path" REPO_NAME="$repo_name" python3 - <<'PY'
+          import datetime, json, os, pathlib, sys, time, urllib.error, urllib.parse, urllib.request
+
+          token = os.environ["ZENODO_TOKEN"].strip()
+          tag = os.environ["TAG"].strip()
+          repo_full = os.environ["REPO_FULL"].strip()
+          archive_path = pathlib.Path(os.environ["ARCHIVE_PATH"])
+          repo_url = f"https://github.com/{repo_full}"
+          headers = {"Authorization": f"Bearer {token}"}
+
+          def req(method, url, data=None, content_type=None, timeout=60):
+              hdrs = dict(headers)
+              if content_type:
+                  hdrs["Content-Type"] = content_type
+              r = urllib.request.Request(url, data=data, headers=hdrs, method=method)
+              try:
+                  with urllib.request.urlopen(r, timeout=timeout) as resp:
+                      return json.loads(resp.read().decode("utf-8"))
+              except urllib.error.HTTPError as e:
+                  body = e.read().decode("utf-8", errors="replace")
+                  raise RuntimeError(f"Zenodo {method} {url} failed ({e.code}): {body}") from e
+
+          meta = json.loads(pathlib.Path(".zenodo.json").read_text(encoding="utf-8"))
+          meta["version"] = tag.lstrip("v")
+          meta["publication_date"] = datetime.date.today().isoformat()
+          if "upload_type" not in meta:
+              meta["upload_type"] = "software"
+
+          existing = None
+          deps = req("GET", "https://zenodo.org/api/deposit/depositions?status=published&size=100")
+          for item in deps:
+              rels = item.get("metadata", {}).get("related_identifiers") or []
+              if any((r.get("identifier") or "").rstrip("/") == repo_url for r in rels):
+                  existing = item
+                  break
+
+          if existing:
+              version = existing.get("metadata", {}).get("version")
+              submitted = existing.get("submitted")
+              state = existing.get("state")
+              print(f"Found {existing['id']}: version {version}, submitted {submitted}, {state}", file=sys.stderr)
+              if submitted and version == meta["version"] and existing.get("doi"):
+                  # Published by an earlier attempt: a DOI is permanent, so never mint a second one.
+                  print(existing["doi"])
+                  sys.exit(0)
+              own_url = f"https://zenodo.org/api/deposit/depositions/{existing['id']}"
+              if submitted:
+                  draft_url = req("POST", f"{own_url}/actions/newversion")["links"]["latest_draft"]
+              else:
+                  draft_url = own_url  # an earlier attempt left this draft behind
+              dep = req("GET", draft_url)
+              for f in dep.get("files", []):
+                  del_req = urllib.request.Request(f["links"]["self"], headers=headers, method="DELETE")
+                  with urllib.request.urlopen(del_req, timeout=30):
+                      pass
+          else:
+              dep = req("POST", "https://zenodo.org/api/deposit/depositions", data=b"{}", content_type="application/json")
+
+          dep_id = dep["id"]
+          bucket_url = dep["links"]["bucket"]
+
+          req(
+              "PUT",
+              f"https://zenodo.org/api/deposit/depositions/{dep_id}",
+              data=json.dumps({"metadata": meta}).encode("utf-8"),
+              content_type="application/json",
+          )
+
+          put_url = f"{bucket_url}/{urllib.parse.quote(archive_path.name)}"
+          for attempt in range(1, 5):
+              try:
+                  req("PUT", put_url, archive_path.read_bytes(), "application/octet-stream", timeout=300)
+                  break
+              except (OSError, RuntimeError) as error:  # uploading the same file again is safe
+                  print(f"Upload attempt {attempt} failed: {error}", file=sys.stderr)
+                  if attempt == 4:
+                      raise
+                  time.sleep(15 * attempt)
+
+          published = req("POST", f"https://zenodo.org/api/deposit/depositions/{dep_id}/actions/publish", timeout=300)
+          print(published["doi"])
+          PY
+          )
+
+          echo "Minted Zenodo DOI: https://doi.org/${doi}"
+          current_notes=$(gh release view "$TAG" --json body --jq '.body // ""')
+          if [[ "$current_notes" == *"$doi"* ]]; then
+            exit 0
+          fi
+          new_notes="${current_notes}"$'\n\n'"---"$'\n'"**Zenodo DOI:** [https://doi.org/${doi}](https://doi.org/${doi})"
+          gh release edit "$TAG" --notes "$new_notes"
 
 # ──────────────────────────────────────────────────────────────────────────
 #  Tanish Poddar
