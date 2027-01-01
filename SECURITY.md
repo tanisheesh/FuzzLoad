@@ -1,62 +1,82 @@
 # Security Policy
 
-## Supported versions
-
-Only the latest version on `main` (and the live deployment at https://fuzzload.tanisheesh.in) receives security fixes.
-
-| Version | Supported |
-|---|---|
-| Latest (`main`) | ✅ |
-| Older releases | ❌ |
+> [!IMPORTANT]
+> **Never open a public GitHub issue, discussion, or pull request for a suspected security vulnerability.** Always report vulnerabilities privately through GitHub Security Advisories or email below.
 
 ---
 
-## Reporting a vulnerability
+## Supported Versions
 
-**Please don't open a public issue for security problems.**
+Only the latest code on `main` (and the active deployment at [https://fuzzload.tanisheesh.in](https://fuzzload.tanisheesh.in)) receives security updates.
 
-Report privately through either channel:
-
-1. **GitHub:** go to the [Security tab → Report a vulnerability](../../security/advisories/new) (preferred)
-2. **Email:** [hi@tanisheesh.in](mailto:hi@tanisheesh.in) with the subject `Security: FuzzLoad`
-
-Please include:
-
-- What the issue is and where it lives (URL, endpoint, file)
-- Steps to reproduce, or a minimal proof of concept
-- The impact you think it has
-- Any suggested fix (optional)
+| Branch / Release | Security Updates |
+|---|---|
+| Latest (`main`) | ✅ Supported |
+| Older commits / tags | ❌ Not supported — upgrade to latest |
 
 ---
 
-## What to expect
+## Reporting a Vulnerability
 
-| Step | Timeline |
+Report suspected vulnerabilities through either private channel:
+
+1. **GitHub Security Advisories (preferred):** [Security → Report a vulnerability](../../security/advisories/new)
+2. **Email:** [hi@tanisheesh.in](mailto:hi@tanisheesh.in) with subject `Security: FuzzLoad`
+
+Include enough detail to reproduce and verify the issue quickly:
+
+- Affected endpoint, file path, or live URL
+- Clear step-by-step reproduction instructions or minimal proof of concept
+- Assessed impact (data exposed, auth bypassed, privilege escalated, or execution achieved)
+- Suggested remediation or patch, if you have one (optional)
+
+---
+
+## Response SLAs by Severity
+
+| Severity | Examples | Initial Acknowledgement | Triage & Severity Confirmation | Target Remediation |
+|---|---|---|---|---|
+| **Critical** | RCE, auth bypass, secret exposure, cross-tenant data access | Within **24 hours** | Within **48 hours** | Expedited patch & redeploy |
+| **High** | Stored XSS, SSRF, IDOR, broken webhook verification | Within **72 hours** | Within **5 days** | Priority patch release |
+| **Medium** | CSRF on non-critical state, rate-limit bypass, info leak | Within **72 hours** | Within **7 days** | Scheduled fix release |
+| **Low** | Hardening improvements, minor header/config gaps | Within **7 days** | Within **14 days** | Included in next routine update |
+
+---
+
+## Automated Security Controls
+
+This repository runs continuous automated checks to reduce attack surface before code ships:
+
+| Layer | Control |
 |---|---|
-| Acknowledgement of your report | within **72 hours** |
-| Initial assessment and severity | within **7 days** |
-| Fix released for confirmed issues | as soon as possible, based on severity |
-
-You'll be kept updated throughout, and credited in the release notes once it's fixed (unless you'd rather stay anonymous).
+| **Static Analysis (SAST)** | GitHub CodeQL scans on pull requests, pushes to `main`, and weekly schedule |
+| **Secret Prevention** | Gitleaks workflow + GitHub Secret Scanning & Push Protection |
+| **Supply Chain** | Dependency Review PR gate (blocking high/critical CVEs & incompatible licenses) + automated Renovate security updates |
+| **Runtime Hardening** | Pydantic and explicit TypeScript validation at API boundaries, DNS-pinned SSRF guards on both probe endpoints, token or loopback-only proxy admin routes, HTTP security headers (`HSTS`, `X-Frame-Options`, `X-Content-Type-Options`) |
 
 ---
 
 ## Scope
 
-**In scope**
+### In Scope
 
-- This repository's source code (`proxy-go/`, `backend/`, `frontend/`)
-- The live deployment at https://fuzzload.tanisheesh.in
-- Reverse proxy forwarding headers, control-plane API input validation, and symbolic expression evaluation safety
+- Source code and build/workflow configuration in this repository
+- The live deployment at [https://fuzzload.tanisheesh.in](https://fuzzload.tanisheesh.in)
+- Proxy forwarding headers, control-plane input validation, SSRF guards, admin authorization, and symbolic expression evaluation
 
-**Out of scope**
+### Out of Scope
 
-- Vulnerabilities in third-party hosting providers (Vercel, AWS, Render, GitHub). Report those to the vendor.
-- Denial-of-service, spam or volumetric attacks
-- Social engineering
-- Findings from automated scanners with no demonstrated impact
+- Vulnerabilities solely in upstream third-party infrastructure (Vercel, Render, AWS, GitHub) — report those directly to the vendor
+- Denial-of-service, volumetric load testing, or resource exhaustion against free-tier deployments
+- Social engineering, phishing, or physical attacks
+- Unverified scanner output without a concrete, demonstrated exploit or impact
 
-Please act in good faith: don't access or modify other users' data, and don't degrade the service while testing.
+---
+
+## Coordinated Disclosure & Safe Harbor
+
+- **Coordinated Disclosure:** Once a report is confirmed, we coordinate a fix in a private GitHub Security Advisory branch before public disclosure (targeting disclosure within **90 days** or upon patch release, whichever comes first). Reporters are credited in the advisory and release notes unless they prefer anonymity.
+- **Safe Harbor:** Security research conducted in good faith under this policy — avoiding access to, modification of, or destruction of other users' data and avoiding service degradation — is considered authorized. We will not pursue legal action against researchers who follow these guidelines.
 
 ---
 

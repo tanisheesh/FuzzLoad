@@ -6,13 +6,32 @@ All notable changes to **FuzzLoad** are documented here.
 
 ## [Unreleased]
 
+### ✨ Added
+- Web app: `/api/health`, interactive `/api-docs` with `/api/openapi.json`, `/privacy`, `/terms`, `/llms.txt`, `/indexnow-key.txt`, a real 404 page, and an error page
+- Footer with live service status, legal links, and sponsor links
+- The live benchmark injects its own fault on Node-2, so its results can be reproduced
+
+### 🎊 Improved
+- Pages are rendered on the server with their own titles, descriptions, and canonical URLs, and fonts are self-hosted
+- Benchmark figures on the site and in the docs now match what `bench/run_benchmark.py` produces. The earlier `-69.5%` P95 and `0.974` fairness figures could not be reproduced and were removed
+- The prober shows no values until a target has been measured, and reports request errors
+- Docker build context for the dashboard shrank from about 500 MB to under 1 MB, and no longer includes local `.env` files
+
 ### 🔒 Security
+- Updated `es-toolkit` (template injection) and `postcss-selector-parser` (CPU exhaustion) to patched versions
+- `POST /api/loadgen` on the Go proxy now requires the admin token or a loopback caller, and loopback access refuses browser requests from other origins
 - Hardened SSRF protections on `/api/probe` (Next.js) and `/api/proxy/probe` (FastAPI) with DNS resolution, pinned outbound IP sockets, IPv4-mapped IPv6 (`::ffff:7f00:1`) filtering, TLS 1.2+ enforcement, and HTTP 3xx redirect blocking
 - Protected mutating Go proxy admin endpoints (`POST /api/weights`, `POST /api/chaos`) with constant-time `Bearer FUZZLOAD_ADMIN_TOKEN` / loopback authorization and added `Proxy.AdminHandler()`
 - Added `frontend/vercel.json` production security headers (`HSTS`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`)
 - Restricted FastAPI CORS origins via `CORS_ORIGINS` environment variable
 
 ### 🐛 Fixed
+- The HTTP prober reported every hostname as offline, because of a DNS lookup callback mismatch
+- Clients that disconnect early no longer trip the circuit breaker of a healthy upstream
+- Unknown routing policies are rejected instead of silently running as `fuzzload`
+- The Python control loop no longer blocks API requests while it runs, and blank environment variables no longer crash startup
+- The dashboard Docker image builds again on Node 26, and weight updates are authorized between Compose containers
+- The demo load generator stays off in the unified image when you configure your own upstreams
 - Fixed Go proxy transport-error double counting, added `statusCaptureWriter.Unwrap()` for WebSocket/SSE upgrades, returned `503 Service Unavailable` when all nodes are unavailable, added passive circuit-breaker cooldown recovery + half-open failure re-tripping, worker `ReadHeaderTimeout`, and graceful `Shutdown` waiting
 - Fixed non-4-node custom cluster BAM sizing, configured `FUZZLOAD_WEIGHTS` mapping to `static_weight`, and credential stripping in node display labels
 - Resolved all CodeQL static-analysis findings across Go, Python, and TypeScript
@@ -53,7 +72,7 @@ All notable changes to **FuzzLoad** are documented here.
 <h3>Tanish Poddar</h3>
 
 <a href="https://tanisheesh.in"><img src="https://img.shields.io/badge/Website-tanisheesh.in-111111?style=flat-square&logo=googlechrome&logoColor=white" alt="Website"></a>
-<a href="https://linkedin.com/in/tanisheesh"><img src="https://img.shields.io/badge/LinkedIn-tanisheesh-0A66C2?style=flat-square&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
+<a href="https://linkedin.com/in/tanisheesh"><img src="https://img.shields.io/badge/LinkedIn-tanisheesh-0A66C2?style=flat-square" alt="LinkedIn"></a>
 <a href="https://github.com/tanisheesh"><img src="https://img.shields.io/badge/GitHub-tanisheesh-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub"></a>
 <a href="mailto:hi@tanisheesh.in"><img src="https://img.shields.io/badge/Email-hi%40tanisheesh.in-EA4335?style=flat-square&logo=gmail&logoColor=white" alt="Email"></a>
 

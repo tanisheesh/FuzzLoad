@@ -10,7 +10,7 @@
 
 | Option | Routing Overhead | Memory Footprint | Ops Complexity | Verdict |
 |---|---|---|---|---|
-| **Go `atomic.Pointer` Data Plane + Python Async Control Plane** | `4.8–7.5 ns/op` (`0 allocs/op`) | `~15 MB` Go + `~160 MB` Python | Medium (unified single Dockerfile) | ✅ **Chosen** |
+| **Go `atomic.Pointer` Data Plane + Python Async Control Plane** | `~7.5 ns/op` (`0 allocs/op`) | `~15 MB` Go + `~160 MB` Python | Medium (unified single Dockerfile) | ✅ **Chosen** |
 | All-Python Async Proxy (`FastAPI` + `httpx`) | `2–12 ms` (GIL & GC jitter) | `~180 MB` | Low | ❌ Rejected |
 | Rust (`Axum`/`Tokio`) + Python | `< 10 ns/op` | `~10 MB` | High (longer CI build times) | ❌ Rejected |
 
@@ -30,7 +30,7 @@
 
 | Option | Convergence Speed | Explainability | Cold-Start Safety | Verdict |
 |---|---|---|---|---|
-| **5-Layer Takagi-Sugeno ANFIS + Symbolic GP + ART/BAM** | `~1.5s` (3 fast ticks) | High (Gaussian curves + explicit math AST) | High (expert rules work at epoch 0) | ✅ **Chosen** |
+| **5-Layer Takagi-Sugeno ANFIS + Symbolic GP + ART/BAM** | `1.5–3s` to drain a faulty node ([measured](../bench/README.md#how-fast-a-faulty-node-is-drained)) | High (Gaussian curves + explicit math AST) | High (expert rules work at epoch 0) | ✅ **Chosen** |
 | Deep Reinforcement Learning (PPO / DQN) | `10^4+` episodes | Black box | Poor (unsafe exploration on spikes) | ❌ Rejected |
 | Static Weighted Round Robin / Least Connections | Instant | High | Medium (fails under I/O stalls) | ❌ Rejected |
 
@@ -50,7 +50,7 @@
 
 | Option | Live Traffic Risk | Eval Latency (36 trees × 2 gens) | Fidelity | Verdict |
 |---|---|---|---|---|
-| **60-Second Digital Twin Telemetry Replay Buffer** | Zero | `< 40 ms` | High (calibrated queueing + real trace) | ✅ **Chosen** |
+| **60-Second Digital Twin Telemetry Replay Buffer** | Zero | `~50 ms` (median, laptop) | High (calibrated queueing + real trace) | ✅ **Chosen** |
 | Online Canary Evaluation on Live Traffic | High (502/504 spikes) | Seconds–Minutes | Exact | ❌ Rejected |
 | Offline Static Training Only | Zero | `0 ms` runtime | Stale on workload shifts | ❌ Rejected |
 
@@ -73,7 +73,7 @@
 | **Vercel Frontend (with Digital Twin fallback) + Multi-Stage Docker / Compose** | `$0/mo` | Instant (`< 100ms` UI load) | Multi-container locally / unified on Render | ✅ **Chosen** |
 | Managed Kubernetes (EKS / GKE) | `$75–$150/mo` | Instant | Full cgroup isolation | ❌ Rejected |
 
-**Decision & Reason:** Compiling `fuzzload-proxy` into the Python container via a multi-stage `Dockerfile` runs the entire Go+Python stack under `~200 MB RAM` for `$0/mo`, while `docker-compose.yml` preserves multi-container local testing and the Next.js Digital Twin prevents blank screens during Render free-tier sleep.
+**Decision & Reason:** Compiling `fuzzload-proxy` into the Python container via a multi-stage `Dockerfile` runs the entire Go+Python stack in about `93 MB` of RAM for `$0/mo`, while `docker-compose.yml` preserves multi-container local testing and the Next.js Digital Twin prevents blank screens during Render free-tier sleep.
 
 **Tradeoff Accepted:** In single-container free-tier mode, worker CPU contention is calibrated mathematically alongside real Go HTTP goroutines rather than separate physical VMs.
 
@@ -103,7 +103,7 @@
 <h3>Tanish Poddar</h3>
 
 <a href="https://tanisheesh.in"><img src="https://img.shields.io/badge/Website-tanisheesh.in-111111?style=flat-square&logo=googlechrome&logoColor=white" alt="Website"></a>
-<a href="https://linkedin.com/in/tanisheesh"><img src="https://img.shields.io/badge/LinkedIn-tanisheesh-0A66C2?style=flat-square&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
+<a href="https://linkedin.com/in/tanisheesh"><img src="https://img.shields.io/badge/LinkedIn-tanisheesh-0A66C2?style=flat-square" alt="LinkedIn"></a>
 <a href="https://github.com/tanisheesh"><img src="https://img.shields.io/badge/GitHub-tanisheesh-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub"></a>
 <a href="mailto:hi@tanisheesh.in"><img src="https://img.shields.io/badge/Email-hi%40tanisheesh.in-EA4335?style=flat-square&logo=gmail&logoColor=white" alt="Email"></a>
 

@@ -16,10 +16,11 @@ Static reverse-proxy load balancers (Nginx, HAProxy, AWS ALB) route HTTP traffic
 
 | Dimension | Before (Static Round Robin Baseline) | After (Target — FuzzLoad GP + ANFIS) |
 |---|---|---|
-| Cluster P95 Tail Latency (480 RPS + Node-2 Chaos) | `112.4 ms` (`4.15%` error rate) | `34.2 ms` (`0.04%` error rate, **-69.5%**) |
-| Capacity-Normalized Jain's Fairness | `0.712` | `0.974` |
-| Data-Plane Target Selection Overhead | Lock-based table lookup / manual reload | `4.8–7.5 ns/op`, `0 B/op`, `0 allocs/op` (`atomic.Pointer` Copy-on-Write) |
-| Degradation Drain Convergence | Never drains degraded node automatically | Drains CPU/I/O-spiked node to `< 8%` share within `1.5s` (3 fast-loop ticks) |
+| Measured P95 with a faulty Node-2 (live proxy, simulated workers) | `362–364 ms` | `88–91 ms` in adaptive mode (**about -75%**) |
+| Modelled P95 at 480 RPS with a degraded Node-2 | `124.1 ms` (`7.78%` error rate) | `58.2 ms` (`2.57%` error rate, **-53%**) |
+| Capacity-Normalized Jain's Fairness (modelled) | `0.801` | `0.861` |
+| Data-Plane Target Selection Overhead | Lock-based table lookup / manual reload | `~7.5 ns/op`, `0 B/op`, `0 allocs/op` (`atomic.Pointer` Copy-on-Write) |
+| Degradation Drain Convergence | Never drains degraded node automatically | CPU + I/O fault: `23%` → `6.7%` share within `1.5s`; CPU fault alone: `9.2%` after `3s` |
 | Operating Cost (Live Demo + Control Plane) | Multi-VM cluster cost | `$0/mo` (Vercel Free + Render Free multi-stage Docker) |
 
 ---
@@ -29,7 +30,7 @@ Static reverse-proxy load balancers (Nginx, HAProxy, AWS ALB) route HTTP traffic
 1. **Zero-Allocation Lock-Free Go Data Plane & SDK (`proxy-go/pkg/fuzzload`):** Deliver an importable Go SDK and CLI binary (`fuzzload-proxy`) supporting `Round Robin`, `Least Connections`, `Weighted Round Robin`, `ANFIS-Only`, and `FuzzLoad (GP + ANFIS)` with `0 allocs/op` on `SelectUpstream()`, passive circuit breaking, and standalone pure-Go Neuro-Fuzzy + GP auto-adaptation.
 2. **Dual-Loop Soft-Computing Control Plane (`backend/`):** Run a 5-layer differentiable Takagi-Sugeno ANFIS network updating premise/consequent weights every `500ms` via online momentum backpropagation, paired with a tree-based Genetic Programming + Bitwise FLC-GA optimizer evolving over a rolling 60-second Digital Twin replay buffer every `6s`, plus `ART1`/`ART2` regime clustering and `Exponential BAM` weight recall.
 3. **Python SDK & Multi-Command CLI (`fuzzload`):** Expose `from fuzzload import FuzzLoadRouter` and `fuzzload start | probe | bench` so engineers can embed or test adaptive routing directly from Python or the terminal.
-4. **Interactive Observability, Chaos & Real URL Prober UI (`frontend/`):** Ship four dedicated Next.js 16 App Router routes (`/`, `/dashboard`, `/playground`, `/how-it-works`) verified with Playwright smoke + WCAG AA accessibility checks, live telemetry, chaos fault injection, DNS-pinned SSRF-hardened HTTP probing, and CSV/JSON/IEEE LaTeX benchmark exporters.
+4. **Interactive Observability, Chaos & Real URL Prober UI (`frontend/`):** Ship four product routes (`/`, `/dashboard`, `/playground`, `/how-it-works`) verified with Playwright smoke + WCAG AA accessibility checks, live telemetry, chaos fault injection, DNS-pinned SSRF-hardened HTTP probing, and CSV/JSON/IEEE LaTeX benchmark exporters.
 
 ---
 
@@ -80,7 +81,7 @@ Static reverse-proxy load balancers (Nginx, HAProxy, AWS ALB) route HTTP traffic
 - Run Symbolic Genetic Programming + 12-bit Bitwise FLC-GA structural rule masking every `6s` over the 60-second replay buffer; push updated weights (`POST /api/weights`) and chaos faults (`POST /api/chaos`) to Go.
 
 ### 6.3 Observability & Playground UI (`frontend/`)
-- Four App Router pages (`/`, `/dashboard`, `/playground`, `/how-it-works`) with explicit live control-plane vs. Digital Twin status badges, clear error handling, responsive layouts (`375px` and `1280px`), and CSV/JSON/IEEE LaTeX export actions.
+- Four App Router pages (`/`, `/dashboard`, `/playground`, `/how-it-works`) plus `/api-docs`, `/privacy`, and `/terms`, with explicit live control-plane vs. Digital Twin status badges, clear error handling, responsive layouts (`375px` and `1280px`), and CSV/JSON/IEEE LaTeX export actions.
 
 ---
 
@@ -92,15 +93,17 @@ Static reverse-proxy load balancers (Nginx, HAProxy, AWS ALB) route HTTP traffic
 | Go proxy offline (`:8080` unreachable) | Python control plane runs calibrated internal queueing simulator | `go_proxy_connected: false`, `telemetry_source: "digital_twin"` |
 | All worker nodes marked `offline` or circuit-open | Zero division guarded; Go `SelectUpstream()` returns `nil` | `503 Service Unavailable` + critical narrator banner |
 | SSRF / private IP / DNS-rebind / 3xx redirect on probe | Blocked via DNS resolution + IPv4/IPv6/mapped-IPv6 filter + pinned sockets + no-redirect | `400 Bad Request` / `Blocked` status |
-| Unauthorized `POST /api/weights` or `/api/chaos` | Rejected by constant-time Bearer token / loopback check | `401 Unauthorized` |
+| Unauthorized `POST /api/weights`, `/api/chaos`, or `/api/loadgen` | Rejected by constant-time Bearer token / loopback check | `401 Unauthorized` |
 | Non-4-node custom cluster (`FUZZLOAD_UPSTREAMS`) | BAM cleanly skipped when `len(nodes) != 4`; all nodes scored & weighted | Zero `IndexError` or dropped nodes |
+| Client disconnects before the upstream answers | Logged as `499`, not counted as an upstream failure, so the circuit stays closed | None |
+| More than 8 probe targets or a malformed body | Rejected before any request is sent | `400` (`422` on FastAPI) |
 | GP mutation produces division by zero or `NaN` | `protected_div`, `protected_exp`, `protected_sqrt` clamp outputs; invalid trees scored `-inf` | Never promoted to live control plane |
 
 ---
 
 ## 8. Non-Functional Requirements & Budgets
 
-- **Data-Plane Latency:** Target selection `< 0.2ms` (verified `4.8–7.5 ns/op`, `0 B/op`, `0 allocs/op` in CI).
+- **Data-Plane Latency:** Target selection `< 0.2ms` (verified `~7.5 ns/op`, `0 B/op`, `0 allocs/op` in CI).
 - **Memory Footprint:** Combined Go Proxy + 4 Workers + Python Control Plane stays under `350 MB RAM` to fit Render Free Tier (`512 MB`) and AWS `t3.micro` (`1 GB`).
 - **Security:** Pydantic validation on all FastAPI endpoints, TLS 1.2+ enforcement, DNS-pinned SSRF filtering on probe endpoints, restricted `CORS_ORIGINS`, `frontend/vercel.json` HTTP security headers, CodeQL (Go/Python/JS), and Gitleaks CI.
 - **Accessibility & Responsiveness:** WCAG 2.1 AA contrast, zero critical/serious `@axe-core/playwright` violations, and zero horizontal scroll at `375px` and `1280px`.
@@ -112,7 +115,7 @@ Static reverse-proxy load balancers (Nginx, HAProxy, AWS ALB) route HTTP traffic
 | Resource | Free-Tier / Plan Limit | Estimated Usage (Portfolio Demo) | Scaling Note |
 |---|---|---|---|
 | Frontend Hosting (Vercel Free `bom1`) | 100 GB bandwidth · 100 GB-hrs compute | `< 1 GB/mo` (static prerendered pages + on-demand `/api/probe`) | Docs-only commits ignored via `ignoreBuildStep` |
-| Backend Container (Render Free Docker) | 750 hrs/mo · 512 MB RAM | Single multi-stage container (`~180 MB` RAM) | Sleeps after 15m idle; UI Digital Twin hides cold start |
+| Backend Container (Render Free Docker) | 750 hrs/mo · 512 MB RAM | Single multi-stage container (`93 MB` RAM measured shortly after start) | Sleeps after 15m idle; UI Digital Twin hides cold start |
 | Go Module Proxy (`pkg.go.dev`) | Unlimited public OSS indexing | Immutable git tag (`proxy-go/v1.0.1`) | Zero hosting cost |
 
 ---
@@ -121,9 +124,9 @@ Static reverse-proxy load balancers (Nginx, HAProxy, AWS ALB) route HTTP traffic
 
 | Metric | Target | Verified / How Measured |
 |---|---|---|
-| Go SDK Hot-Path Routing Overhead | `< 0.2 ms` (`< 200,000 ns`) | **`4.802–7.489 ns/op`, `0 allocs/op`** (`go test -bench=. -benchmem` in CI) |
-| P95 Tail-Latency Reduction vs Round Robin | `>= 30%` reduction under Node-2 chaos | **`-69.5%`** (`34.2 ms` vs `112.4 ms`, `bench/run_benchmark.py`) |
-| Capacity-Normalized Jain's Fairness | `>= 0.92` | **`0.974`** (`bench/run_benchmark.py`) |
+| Go SDK Hot-Path Routing Overhead | `< 0.2 ms` (`< 200,000 ns`) | **`7.489 ns/op`, `0 allocs/op`** (`go test -bench=. -benchmem` in CI) |
+| P95 Tail-Latency Reduction vs Round Robin | `>= 30%` reduction under Node-2 chaos | **Met:** about `-75%` measured in adaptive mode, `-53%` modelled ([benchmarks](../bench/README.md)). Least Connections is still faster in the measured test |
+| Capacity-Normalized Jain's Fairness | `>= 0.92` | **Not met:** `0.861` modelled. FuzzLoad trades fairness for latency by avoiding the slow node |
 | Automated Quality & Security Gates | 0 test/race/CodeQL/Gitleaks/a11y failures | GitHub Actions `CI` (`go test -race`, `pytest`, `ruff`, `pnpm build`, Playwright), `CodeQL`, `Secret Scan` |
 
 ---
@@ -151,7 +154,7 @@ Static reverse-proxy load balancers (Nginx, HAProxy, AWS ALB) route HTTP traffic
 <h3>Tanish Poddar</h3>
 
 <a href="https://tanisheesh.in"><img src="https://img.shields.io/badge/Website-tanisheesh.in-111111?style=flat-square&logo=googlechrome&logoColor=white" alt="Website"></a>
-<a href="https://linkedin.com/in/tanisheesh"><img src="https://img.shields.io/badge/LinkedIn-tanisheesh-0A66C2?style=flat-square&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
+<a href="https://linkedin.com/in/tanisheesh"><img src="https://img.shields.io/badge/LinkedIn-tanisheesh-0A66C2?style=flat-square" alt="LinkedIn"></a>
 <a href="https://github.com/tanisheesh"><img src="https://img.shields.io/badge/GitHub-tanisheesh-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub"></a>
 <a href="mailto:hi@tanisheesh.in"><img src="https://img.shields.io/badge/Email-hi%40tanisheesh.in-EA4335?style=flat-square&logo=gmail&logoColor=white" alt="Email"></a>
 

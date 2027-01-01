@@ -7,7 +7,7 @@
 
 ## Prerequisites & Versions
 
-- **Node.js 22.x** and **pnpm 10+** (for `frontend/` Next.js 16 observability dashboard)
+- **Node.js 22.18+** and **pnpm 10+** (for `frontend/` Next.js 16 observability dashboard)
 - **Python 3.12+** and `pip` (for `backend/` 5-Layer ANFIS + GP Control Plane, SDK & CLI)
 - **Go 1.23+** *(optional for native Go SDK/proxy execution; Docker builds it automatically if omitted)*
 - **Docker & Docker Compose** *(optional, for full multi-container cluster mode)*
@@ -40,10 +40,16 @@ cp .env.example .env
 | Variable | Type / Format | Required | Scope | Local Default / Source |
 |---|---|---|---|---|
 | `NEXT_PUBLIC_API_URL` | Origin URL | ❌ | Public | `http://localhost:8000` |
+| `NEXT_PUBLIC_APP_URL` | Origin URL | ❌ | Public | `https://fuzzload.tanisheesh.in` |
+| `INDEXNOW_KEY` | 8–128 characters | ❌ | Server-only | Empty (`/indexnow-key.txt` returns `404`) |
 | `PORT` | Integer port | ❌ | Server-only | `8000` |
 | `CORS_ORIGINS` | Comma-separated origins | ❌ | Server-only | `http://localhost:3000,https://fuzzload.tanisheesh.in` |
 | `GO_PROXY_URL` | Origin URL | ❌ | Server-only | `http://127.0.0.1:8080` |
 | `GO_PROXY_PORT` | Integer port | ❌ | Server-only | `8080` |
+| `FUZZLOAD_ADMIN_TOKEN` | Random string | ❌ | Server-only | Empty (admin routes accept loopback only); Compose uses a local value |
+| `GO_LOADGEN_RPS` | Integer | ❌ | Server-only | `120` in the unified image with built-in workers, `0` with your own upstreams |
+| `FUZZLOAD_POLICY` / `FUZZLOAD_UPSTREAMS` / `FUZZLOAD_WEIGHTS` | Name / CSV / CSV | ❌ | Server-only | `fuzzload` / built-in 4-node cluster / equal |
+| `ANFIS_SLA_TARGET_MS` | Float | ❌ | Server-only | `85.0` |
 | `ANFIS_LEARNING_RATE` | Float (`0.001–0.1`) | ❌ | Server-only | `0.015` |
 | `GP_POPULATION_SIZE` | Integer (`12–100`) | ❌ | Server-only | `36` |
 | `GP_BLENDING_LAMBDA` | Float (`0.0–1.0`) | ❌ | Server-only | `0.58` |
@@ -90,10 +96,10 @@ cd proxy-go && go vet ./... && go test -v -race ./... && go test -run=^$ -bench=
 # Python Backend (compile + ruff + pytest)
 cd backend && python -m compileall -q app fuzzload && ruff check . && python -m pytest -v
 
-# Next.js Frontend (typecheck + production build)
-cd frontend && pnpm run typecheck && pnpm run build
+# Next.js Frontend (typecheck + unit tests + production build + E2E)
+cd frontend && pnpm run typecheck && pnpm test && pnpm run build && pnpm exec playwright test
 
-# Reproducible 5-policy benchmark
+# Queueing-model benchmark (see bench/README.md for the live one)
 python bench/run_benchmark.py
 ```
 
@@ -115,6 +121,7 @@ python bench/run_benchmark.py
 | `go_proxy_connected: false` in `/api/health` | Go proxy (`:8080`) not running | Start `go run ./cmd/fuzzload-proxy` or rely on automatic Digital Twin fallback |
 | `400 Blocked unsafe or private probe URL` on `/api/probe` | SSRF protection blocks `localhost`, `127.0.0.1`, RFC1918 & metadata IPs | Probe public `https://` URLs (e.g. `https://httpbin.org/get`) |
 | `Cannot find module 'recharts'` on `next build` | Stale `frontend/node_modules` after branch switch | Run `cd frontend && pnpm install --frozen-lockfile` |
+| `401` on `/api/weights` between containers | The proxy and control plane have different `FUZZLOAD_ADMIN_TOKEN` values | Set the same token on both |
 | `port 8000 or 8080 already in use` | Existing proxy/API process bound to port | Pass `--port 8001` to `fuzzload start` or `--port 8081` to `fuzzload-proxy` |
 
 ---
@@ -130,7 +137,7 @@ See [DEPLOY.md](DEPLOY.md) for Vercel, Render, and AWS EC2 production setup, pos
 <h3>Tanish Poddar</h3>
 
 <a href="https://tanisheesh.in"><img src="https://img.shields.io/badge/Website-tanisheesh.in-111111?style=flat-square&logo=googlechrome&logoColor=white" alt="Website"></a>
-<a href="https://linkedin.com/in/tanisheesh"><img src="https://img.shields.io/badge/LinkedIn-tanisheesh-0A66C2?style=flat-square&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
+<a href="https://linkedin.com/in/tanisheesh"><img src="https://img.shields.io/badge/LinkedIn-tanisheesh-0A66C2?style=flat-square" alt="LinkedIn"></a>
 <a href="https://github.com/tanisheesh"><img src="https://img.shields.io/badge/GitHub-tanisheesh-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub"></a>
 <a href="mailto:hi@tanisheesh.in"><img src="https://img.shields.io/badge/Email-hi%40tanisheesh.in-EA4335?style=flat-square&logo=gmail&logoColor=white" alt="Email"></a>
 
