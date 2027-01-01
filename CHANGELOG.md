@@ -6,6 +6,10 @@ All notable changes to **FuzzLoad** are documented here.
 
 ## [Unreleased]
 
+---
+
+## [1.1] — 2027-01-02
+
 ### ✨ Added
 - Web app: `/api/health`, interactive `/api-docs` with `/api/openapi.json`, `/privacy`, `/terms`, `/llms.txt`, `/indexnow-key.txt`, a real 404 page, and an error page
 - Footer with live service status, legal links, and sponsor links
@@ -14,6 +18,7 @@ All notable changes to **FuzzLoad** are documented here.
 - `CITATION.cff` and `.zenodo.json`
 
 ### 🎊 Improved
+- Dashboard styles moved to Tailwind CSS v4
 - Pages are rendered on the server with their own titles, descriptions, and canonical URLs, and fonts are self-hosted
 - Benchmark figures on the site and in the docs now match what `bench/run_benchmark.py` produces. The earlier `-69.5%` P95 and `0.974` fairness figures could not be reproduced and were removed
 - The prober shows no values until a target has been measured, and reports request errors
@@ -63,7 +68,8 @@ All notable changes to **FuzzLoad** are documented here.
 
 ---
 
-[Unreleased]: https://github.com/tanisheesh/FuzzLoad/compare/proxy-go/v1.0.1...HEAD
+[Unreleased]: https://github.com/tanisheesh/FuzzLoad/compare/v1.1...HEAD
+[1.1]: https://github.com/tanisheesh/FuzzLoad/releases/tag/v1.1
 [1.0.1]: https://github.com/tanisheesh/FuzzLoad/releases/tag/proxy-go/v1.0.1
 [1.0.0]: https://github.com/tanisheesh/FuzzLoad/releases/tag/v1.0.0
 

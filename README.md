@@ -117,7 +117,7 @@ If you use FuzzLoad in your research, please cite it (metadata in [CITATION.cff]
 @software{tanisheesh_FuzzLoad,
   author = "Poddar, Tanish",
   title  = "FuzzLoad",
-  year   = "2026",
+  year   = "2027",
   url    = "https://github.com/tanisheesh/FuzzLoad"
 }
 ```
