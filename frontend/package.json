@@ -1,12 +1,13 @@
 {
   "name": "fuzzload-dashboard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/unit/*.test.ts\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {
