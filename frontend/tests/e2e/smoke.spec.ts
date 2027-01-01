@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const ROUTES = ["/", "/dashboard", "/playground", "/how-it-works", "/privacy", "/terms"];
+
+/** Clicks are lost until React hydrates. The footer status only changes once it has. */
+async function gotoHydrated(page: Page, path: string) {
+  await page.goto(path, { waitUntil: "domcontentloaded" });
+  await expect(page.getByText("Checking status")).toHaveCount(0);
+}
 
 test.describe("smoke, layout, and accessibility", () => {
   for (const route of ROUTES) {
@@ -52,7 +58,7 @@ test.describe("smoke, layout, and accessibility", () => {
 
   test("interactive controls work on landing, dashboard, and playground", async ({ page }) => {
     // 1. Landing page: Go SDK tab default + CLI/Python/Docker tab switching + pkg.go.dev link
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoHydrated(page, "/");
     await expect(page.locator("pre")).toContainText("proxy-go/pkg/fuzzload@v1.0.1");
     await page.getByRole("button", { name: "CLI GATEWAY" }).click();
     await expect(page.locator("pre")).toContainText("fuzzload-proxy");
@@ -60,7 +66,7 @@ test.describe("smoke, layout, and accessibility", () => {
     await expect(page.locator("pre")).toContainText("from fuzzload import FuzzLoadRouter");
 
     // 2. Dashboard: live chaos injection & policy switch update node state cleanly
-    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await gotoHydrated(page, "/dashboard");
     await page.getByRole("button", { name: "CPU SPIKE" }).first().click();
     await expect(page.getByText("[FAULT DETECTED]")).toBeVisible();
     await page.getByRole("button", { name: "+ EVOLVE GP (5 GEN)" }).click();
