@@ -1,8 +1,8 @@
 package fuzzload
 
 import (
-	"crypto/subtle"
-	"encoding/json"
+	"context"
+	"errors"
 	"fmt"
 	"math"
 	"math/rand/v2"
@@ -25,6 +25,19 @@ const (
 	AlgoLeastConnections   = "least_connections"
 	AlgoRoundRobin         = "round_robin"
 )
+
+// statusClientClosedRequest is the de-facto (nginx) status for requests the client abandoned.
+const statusClientClosedRequest = 499
+
+// IsValidAlgorithm reports whether name is a routing algorithm FuzzLoad implements.
+func IsValidAlgorithm(name string) bool {
+	switch name {
+	case AlgoFuzzLoad, AlgoANFISOnly, AlgoWeightedRoundRobin, AlgoLeastConnections, AlgoRoundRobin:
+		return true
+	default:
+		return false
+	}
+}
 
 // ChaosState represents active synthetic faults on a backend worker node.
 type ChaosState struct {
@@ -139,6 +152,9 @@ func NewProxy(cfg Config) (*Proxy, error) {
 	if algo == "" {
 		algo = AlgoFuzzLoad
 	}
+	if !IsValidAlgorithm(algo) {
+		return nil, fmt.Errorf("fuzzload: unknown algorithm %q", algo)
+	}
 	healthCfg := cfg.Health
 	if healthCfg.FailureThreshold == 0 && healthCfg.Interval == 0 && !healthCfg.Enabled {
 		healthCfg = DefaultHealthConfig()
@@ -217,9 +233,14 @@ func NewProxy(cfg Config) (*Proxy, error) {
 		node.Latency.Seed(18.0, 20.0, 22.0)
 
 		captured := node
-		// ErrorHandler only writes 502; ServeHTTP's deferred accounting is the single owner
+		// ErrorHandler only writes the status; ServeHTTP's deferred accounting is the single owner
 		// of ErrorsCount and circuit-breaker failure tracking so errors are never double-counted.
-		rp.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, err error) {
+		rp.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+			// A client that hangs up says nothing about upstream health, so it must not trip the circuit.
+			if errors.Is(err, context.Canceled) && r.Context().Err() != nil {
+				w.WriteHeader(statusClientClosedRequest)
+				return
+			}
 			http.Error(w, fmt.Sprintf("fuzzload upstream error on %s: %v", captured.ID, err), http.StatusBadGateway)
 		}
 
@@ -409,6 +430,9 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	defer func() {
 		target.ActiveConnections.Add(-1)
+		if sw.statusCode == statusClientClosedRequest && r.Context().Err() != nil {
+			return
+		}
 		elapsedMs := float64(time.Since(start).Microseconds()) / 1000.0
 		target.Latency.Record(elapsedMs)
 		if sw.statusCode >= http.StatusInternalServerError {
@@ -464,126 +488,4 @@ func (p *Proxy) TelemetrySnapshots() []NodeTelemetrySnapshot {
 		}
 	}
 	return out
-}
-
-func (p *Proxy) isAdminAuthorized(r *http.Request) bool {
-	if p.adminToken != "" {
-		auth := r.Header.Get("Authorization")
-		expected := "Bearer " + p.adminToken
-		return subtle.ConstantTimeCompare([]byte(auth), []byte(expected)) == 1
-	}
-	// When no AdminToken is configured, restrict mutating control endpoints to loopback callers.
-	remote := r.RemoteAddr
-	return strings.HasPrefix(remote, "127.0.0.1:") ||
-		strings.HasPrefix(remote, "[::1]:") ||
-		remote == "127.0.0.1" ||
-		remote == "::1" ||
-		remote == ""
-}
-
-// AdminHandler exposes only the control and observability routes (/healthz, /metrics,
-// /api/telemetry, /api/weights, /api/chaos) so operators can mount them on a separate
-// internal port away from the public proxy listener.
-func (p *Proxy) AdminHandler() http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"status":    "ok",
-			"algorithm": p.Algorithm(),
-			"nodes":     len(p.nodes),
-		})
-	})
-	mux.HandleFunc("/metrics", p.HandlePrometheusMetrics)
-	mux.HandleFunc("/api/telemetry", p.handleTelemetry)
-	mux.HandleFunc("/api/weights", func(w http.ResponseWriter, r *http.Request) {
-		if !p.isAdminAuthorized(r) {
-			http.Error(w, "unauthorized admin request", http.StatusUnauthorized)
-			return
-		}
-		p.handleUpdateWeights(w, r)
-	})
-	mux.HandleFunc("/api/chaos", func(w http.ResponseWriter, r *http.Request) {
-		if !p.isAdminAuthorized(r) {
-			http.Error(w, "unauthorized admin request", http.StatusUnauthorized)
-			return
-		}
-		p.handleChaos(w, r)
-	})
-	return mux
-}
-
-// ControlMux returns an HTTP handler exposing both data-plane proxying and authorized
-// control-plane endpoints on a single port (POST /api/weights and POST /api/chaos require
-// Bearer FUZZLOAD_ADMIN_TOKEN or loopback origin).
-func (p *Proxy) ControlMux() http.Handler {
-	admin := p.AdminHandler()
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusOK)
-			return
-		}
-
-		switch r.URL.Path {
-		case "/healthz", "/metrics", "/api/telemetry", "/api/weights", "/api/chaos":
-			admin.ServeHTTP(w, r)
-			return
-		default:
-			p.ServeHTTP(w, r)
-		}
-	})
-}
-
-func (p *Proxy) handleTelemetry(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{
-		"algorithm": p.Algorithm(),
-		"nodes":     p.TelemetrySnapshots(),
-		"timestamp": time.Now().UnixMilli(),
-	})
-}
-
-func (p *Proxy) handleUpdateWeights(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	var payload struct {
-		Algorithm string             `json:"algorithm"`
-		Weights   map[string]float64 `json:"weights"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	p.UpdateWeights(payload.Algorithm, payload.Weights)
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{
-		"status":    "updated",
-		"algorithm": p.Algorithm(),
-	})
-}
-
-func (p *Proxy) handleChaos(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	var payload struct {
-		NodeID string     `json:"node_id"`
-		Chaos  ChaosState `json:"chaos"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	if !p.SetNodeChaos(payload.NodeID, payload.Chaos) {
-		http.Error(w, "unknown node_id", http.StatusNotFound)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]string{"status": "chaos_updated"})
 }

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"os"
@@ -80,53 +79,14 @@ func loadUpstreams(configPath, upstreamsFlag, weightsFlag string) ([]fuzzload.Up
 	return specs, "", nil
 }
 
-// startBackgroundLoadGen optionally generates real HTTP requests through the local Go proxy
-// so live socket telemetry flows continuously into the Python ANFIS + GP control plane.
-func startBackgroundLoadGen(ctx context.Context, proxyURL string, rpsTarget *atomic.Int64) {
-	client := &http.Client{
-		Timeout: 2 * time.Second,
-		Transport: &http.Transport{
-			MaxIdleConns:        128,
-			MaxIdleConnsPerHost: 128,
-		},
-	}
-
-	go func() {
-		ticker := time.NewTicker(50 * time.Millisecond) // 20 batches/sec
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-ticker.C:
-				rps := rpsTarget.Load()
-				if rps <= 0 {
-					continue
-				}
-				batch := int(rps / 20)
-				if batch < 1 {
-					batch = 1
-				}
-				if batch > 40 {
-					batch = 40
-				}
-				for i := 0; i < batch; i++ {
-					go func() {
-						req, err := http.NewRequestWithContext(ctx, http.MethodGet, proxyURL+"/work", nil)
-						if err != nil {
-							return
-						}
-						resp, err := client.Do(req)
-						if err != nil {
-							return
-						}
-						_, _ = io.Copy(io.Discard, resp.Body)
-						_ = resp.Body.Close()
-					}()
-				}
-			}
+// envFirst returns the first non-empty environment variable among names.
+func envFirst(names ...string) string {
+	for _, name := range names {
+		if v := strings.TrimSpace(os.Getenv(name)); v != "" {
+			return v
 		}
-	}()
+	}
+	return ""
 }
 
 func main() {
@@ -136,9 +96,9 @@ func main() {
 	}
 
 	portFlag := flag.String("port", defaultPort, "Port for the FuzzLoad Go reverse proxy")
-	upstreamsFlag := flag.String("upstreams", os.Getenv("UPSTREAMS"), "Comma-separated upstream URLs")
-	weightsFlag := flag.String("weights", "", "Comma-separated initial routing weights matching --upstreams")
-	policyFlag := flag.String("policy", os.Getenv("POLICY"), "Initial routing policy (fuzzload|anfis_only|weighted_round_robin|least_connections|round_robin)")
+	upstreamsFlag := flag.String("upstreams", envFirst("UPSTREAMS", "FUZZLOAD_UPSTREAMS"), "Comma-separated upstream URLs")
+	weightsFlag := flag.String("weights", envFirst("FUZZLOAD_WEIGHTS"), "Comma-separated initial routing weights matching --upstreams")
+	policyFlag := flag.String("policy", envFirst("POLICY", "FUZZLOAD_POLICY"), "Initial routing policy (fuzzload|anfis_only|weighted_round_robin|least_connections|round_robin)")
 	configFlag := flag.String("config", "", "Path to fuzzload.config.json")
 	spawnWorkers := flag.Bool("spawn-workers", true, "Spawn built-in heterogeneous Go worker nodes when using default cluster")
 	standaloneAuto := flag.Bool("standalone-auto", false, "Run pure-Go Neuro-Fuzzy + GP auto-adaptation loop inside Go (no Python control plane needed)")
@@ -192,31 +152,7 @@ func main() {
 	baseHandler := proxy.ControlMux()
 	rootHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/loadgen" {
-			w.Header().Set("Access-Control-Allow-Origin", "*")
-			w.Header().Set("Content-Type", "application/json")
-			if r.Method == http.MethodGet {
-				_ = json.NewEncoder(w).Encode(map[string]any{"rps": rpsAtomic.Load()})
-				return
-			}
-			if r.Method == http.MethodPost {
-				var body struct {
-					RPS int64 `json:"rps"`
-				}
-				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-					http.Error(w, err.Error(), http.StatusBadRequest)
-					return
-				}
-				if body.RPS < 0 {
-					body.RPS = 0
-				}
-				if body.RPS > 1500 {
-					body.RPS = 1500
-				}
-				rpsAtomic.Store(body.RPS)
-				_ = json.NewEncoder(w).Encode(map[string]any{"status": "updated", "rps": body.RPS})
-				return
-			}
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			handleLoadGen(proxy, &rpsAtomic, w, r)
 			return
 		}
 		baseHandler.ServeHTTP(w, r)

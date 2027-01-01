@@ -21,5 +21,5 @@
 //
 // # Installation
 //
-//	go get github.com/tanisheesh/FuzzLoad/proxy-go/pkg/fuzzload@v1.0.0
+//	go get github.com/tanisheesh/FuzzLoad/proxy-go/pkg/fuzzload@latest
 package fuzzload
