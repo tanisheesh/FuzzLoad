@@ -18,8 +18,13 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
 COPY backend/fuzzload ./fuzzload
 
-RUN printf '#!/bin/sh\n/usr/local/bin/fuzzload-proxy --port ${GO_PROXY_PORT:-8080} --loadgen-rps ${GO_LOADGEN_RPS:-120} &\nexec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}\n' > /start.sh \
-    && chmod +x /start.sh
+# The demo load generator only targets the built-in workers, never real upstreams.
+RUN printf '%s\n' \
+    '#!/bin/sh' \
+    'if [ -n "${UPSTREAMS:-}${FUZZLOAD_UPSTREAMS:-}" ]; then DEFAULT_RPS=0; else DEFAULT_RPS=120; fi' \
+    '/usr/local/bin/fuzzload-proxy --port "${GO_PROXY_PORT:-8080}" --loadgen-rps "${GO_LOADGEN_RPS:-$DEFAULT_RPS}" &' \
+    'exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}"' \
+    > /start.sh && chmod +x /start.sh
 
 EXPOSE 8000 8080
 CMD ["/start.sh"]
