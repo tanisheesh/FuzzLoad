@@ -1,6 +1,16 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Fixed line heights, so smaller text nested in a sized element keeps its rhythm. */
+@theme {
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+}
 
 :root {
   --bg: #080808;
@@ -22,186 +32,182 @@
   --font-mono: var(--font-plex-mono), monospace;
 }
 
-*, *::before, *::after {
-  box-sizing: border-box;
-  border-radius: 0px;
-}
-
-html {
-  background-color: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  scroll-behavior: smooth;
-  overflow-x: hidden;
-}
-
-body {
-  margin: 0;
-  min-height: 100dvh;
-  overflow-x: hidden;
-  background-color: var(--bg);
-  color: var(--ink);
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-  background-size: 48px 48px;
-}
-
-:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
+@layer base {
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+    box-sizing: border-box;
+    border-radius: 0px;
+  }
+
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    background-color: var(--bg);
+    color: var(--ink);
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* Custom Industrial Brutalist Scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #3a3834 #0b0b0b;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0b0b0b;
+    border-left: 1px solid #222220;
+    border-top: 1px solid #222220;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #3a3834;
+    border: 1px solid #222220;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #ff5500;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: #0b0b0b;
   }
 }
 
-.font-display {
-  font-family: var(--font-display);
-}
+@layer components {
+  .font-display {
+    font-family: var(--font-display);
+  }
 
-.font-mono {
-  font-family: var(--font-mono);
-}
-
-.font-sans {
-  font-family: var(--font-sans);
-}
-
-.brutal-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 18px;
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border: 1px solid var(--border-hi);
-  background: var(--surface);
-  color: var(--ink);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
-}
-
-@media (min-width: 640px) {
   .brutal-btn {
-    padding: 11px 22px;
-    font-size: 12px;
-  }
-}
-
-.brutal-btn:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0px var(--signal);
-  border-color: var(--ink);
-}
-
-.brutal-btn:active {
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0px var(--signal);
-}
-
-.brutal-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.brutal-btn-primary {
-  background: var(--signal);
-  color: #080808;
-  border: 1px solid var(--signal);
-  font-weight: 700;
-}
-
-.brutal-btn-primary:hover {
-  background: #ff6a1f;
-  box-shadow: 4px 4px 0px var(--ink);
-  border-color: var(--ink);
-}
-
-.panel-frame {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  position: relative;
-  min-width: 0;
-}
-
-.panel-header {
-  border-bottom: 1px solid var(--border);
-  padding: 10px 14px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  background: #0b0b0b;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-@media (min-width: 640px) {
-  .panel-header {
-    padding: 10px 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    font-family: var(--font-mono);
+    font-weight: 600;
     font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1px solid var(--border-hi);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
   }
-}
 
-/* Custom Industrial Brutalist Scrollbars */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #3a3834 #0b0b0b;
-}
+  @media (min-width: 640px) {
+    .brutal-btn {
+      padding: 11px 22px;
+      font-size: 12px;
+    }
+  }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
+  .brutal-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0px var(--signal);
+    border-color: var(--ink);
+  }
 
-::-webkit-scrollbar-track {
-  background: #0b0b0b;
-  border-left: 1px solid #222220;
-  border-top: 1px solid #222220;
-}
+  .brutal-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0px var(--signal);
+  }
 
-::-webkit-scrollbar-thumb {
-  background: #3a3834;
-  border: 1px solid #222220;
-}
+  .brutal-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #ff5500;
-}
+  .brutal-btn-primary {
+    background: var(--signal);
+    color: #080808;
+    border: 1px solid var(--signal);
+    font-weight: 700;
+  }
 
-::-webkit-scrollbar-corner {
-  background: #0b0b0b;
-}
+  .brutal-btn-primary:hover {
+    background: #ff6a1f;
+    box-shadow: 4px 4px 0px var(--ink);
+    border-color: var(--ink);
+  }
 
-.custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: #ff5500 #080808;
-}
+  .panel-frame {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    position: relative;
+    min-width: 0;
+  }
 
-.custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
+  .panel-header {
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #0b0b0b;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: #080808;
-}
+  @media (min-width: 640px) {
+    .panel-header {
+      padding: 10px 16px;
+      font-size: 11px;
+    }
+  }
 
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #ff5500;
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #ff5500 #080808;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: #080808;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #ff5500;
+  }
 }

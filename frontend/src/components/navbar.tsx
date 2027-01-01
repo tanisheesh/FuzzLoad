@@ -37,7 +37,7 @@ export function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-[#080808]/95 backdrop-blur-sm border-b border-[#222220]">
+    <header className="sticky top-0 z-50 w-full bg-[#080808]/95 backdrop-blur-xs border-b border-[#222220]">
       <div className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-2">
         {/* Brand with SVG Logo */}
         <Link href="/" className="flex items-center gap-2.5 group min-w-0">
@@ -47,7 +47,7 @@ export function Navbar() {
               FUZZLOAD
             </span>
             <span className="hidden xl:inline font-mono text-[10px] text-[#88857e] tracking-widest">
-              SYS.REV.1.0 // GO+ANFIS+GP
+              SYS.REV.1.1 // GO+ANFIS+GP
             </span>
           </div>
         </Link>
@@ -87,14 +87,14 @@ export function Navbar() {
           {pathname !== "/dashboard" ? (
             <Link
               href="/dashboard"
-              className="brutal-btn brutal-btn-primary !py-1.5 !px-3 sm:!py-2 sm:!px-4 !text-[10px] sm:!text-xs"
+              className="brutal-btn brutal-btn-primary py-1.5! px-3! sm:py-2! sm:px-4! text-[10px]! sm:text-xs!"
             >
               CONSOLE →
             </Link>
           ) : (
             <Link
               href="/playground"
-              className="brutal-btn !py-1.5 !px-3 sm:!py-2 sm:!px-4 !text-[10px] sm:!text-xs !border-[#00e676] !text-[#00e676]"
+              className="brutal-btn py-1.5! px-3! sm:py-2! sm:px-4! text-[10px]! sm:text-xs! border-[#00e676]! text-[#00e676]!"
             >
               PROBER →
             </Link>

@@ -57,7 +57,7 @@ export default function OpenGraphImage() {
                 FUZZLOAD
               </span>
               <span style={{ fontSize: "13px", color: "#88857E", letterSpacing: "0.14em" }}>
-                SYS.REV.1.0 // GO PROXY + 5-LAYER ANFIS + GENETIC PROGRAMMING
+                SYS.REV.1.1 // GO PROXY + 5-LAYER ANFIS + GENETIC PROGRAMMING
               </span>
             </div>
           </div>

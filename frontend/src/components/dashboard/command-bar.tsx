@@ -101,22 +101,22 @@ export function CommandBar({
           </div>
           <button
             onClick={onEvolve}
-            className="col-span-2 sm:col-span-1 brutal-btn brutal-btn-primary !py-1.5 !px-3"
+            className="col-span-2 sm:col-span-1 brutal-btn brutal-btn-primary py-1.5! px-3!"
           >
             + EVOLVE GP (5 GEN)
           </button>
-          <button onClick={() => onExport("csv")} className="brutal-btn !py-1.5 !px-3">
+          <button onClick={() => onExport("csv")} className="brutal-btn py-1.5! px-3!">
             CSV
           </button>
-          <button onClick={() => onExport("json")} className="brutal-btn !py-1.5 !px-3">
+          <button onClick={() => onExport("json")} className="brutal-btn py-1.5! px-3!">
             JSON
           </button>
-          <button onClick={() => onExport("latex")} className="brutal-btn !py-1.5 !px-3">
+          <button onClick={() => onExport("latex")} className="brutal-btn py-1.5! px-3!">
             LATEX
           </button>
           <button
             onClick={onTogglePause}
-            className="brutal-btn !py-1.5 !px-3"
+            className="brutal-btn py-1.5! px-3!"
           >
             {isPaused ? "▶ RESUME" : "❚❚ PAUSE"}
           </button>

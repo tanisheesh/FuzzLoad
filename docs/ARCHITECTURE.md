@@ -6,7 +6,7 @@
 
 | Layer | Technology & Exact Version | Runtime / Region / Notes |
 |---|---|---|
-| Frontend Dashboard | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 3 · Recharts 3 | Node 22.x · Vercel (`bom1`) · `frontend/vercel.json` security headers |
+| Frontend Dashboard | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Recharts 3 | Node 22.x · Vercel (`bom1`) · `frontend/vercel.json` security headers |
 | Data Plane & Go SDK | Go 1.23 (`net/http/httputil.ReverseProxy` · `sync/atomic.Pointer` · `LatencyRing`) | Published at `proxy-go/pkg/fuzzload@v1.0.1`; Docker builds use Go 1.27 |
 | AI Control Plane & Python SDK | Python 3.12+ · FastAPI · Pydantic · Uvicorn · Pure-Python 5-Layer ANFIS, Symbolic GP & ART/BAM | Installable package `fuzzload` + CLI `fuzzload start \| probe \| bench` |
 | Testing & Security | `go test -race` · `pytest` · `ruff` · `tsc --noEmit` · Playwright + `@axe-core/playwright` · CodeQL · Gitleaks | Enforced on every push and PR via `.github/workflows/` |
