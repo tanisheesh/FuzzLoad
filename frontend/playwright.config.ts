@@ -34,7 +34,7 @@ export default defineConfig({
   webServer: process.env.BASE_URL
     ? undefined
     : {
-        command: `npx next start -p ${port}`,
+        command: `node node_modules/next/dist/bin/next start -p ${port}`,
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,

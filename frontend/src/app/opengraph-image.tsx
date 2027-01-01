@@ -125,15 +125,15 @@ export default function OpenGraphImage() {
           }}
         >
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <span style={{ fontSize: "34px", fontWeight: 900, color: "#FF5500" }}>&lt; 0.2ms</span>
+            <span style={{ fontSize: "34px", fontWeight: 900, color: "#FF5500" }}>~7.5 ns</span>
             <span style={{ fontSize: "12px", color: "#88857E", letterSpacing: "0.1em" }}>
               GO ATOMIC PROXY LOOKUP
             </span>
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <span style={{ fontSize: "34px", fontWeight: 900, color: "#00E676" }}>-69.5%</span>
+            <span style={{ fontSize: "34px", fontWeight: 900, color: "#00E676" }}>-53%</span>
             <span style={{ fontSize: "12px", color: "#88857E", letterSpacing: "0.1em" }}>
-              P95 TAIL LATENCY DROP
+              MODELLED P95 VS ROUND ROBIN
             </span>
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>

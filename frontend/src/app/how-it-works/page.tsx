@@ -1,9 +1,13 @@
-"use client";
-
-import React from "react";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { Navbar } from "@/components/navbar";
+import { SiteFooter } from "@/components/site-footer";
+import { pageMetadata } from "@/lib/site";
+
+export const metadata = pageMetadata(
+  "/how-it-works",
+  "How It Works: ANFIS, GP, and Lock-Free Go",
+  "The maths and systems design behind FuzzLoad: five-layer ANFIS inference, ART and BAM memory, symbolic genetic programming, and a lock-free Go routing table.",
+);
 
 const ANFIS_LAYERS = [
   {
@@ -100,7 +104,7 @@ export default function HowItWorksPage() {
                     <span className="px-2 py-0.5 bg-[#ff5500] text-[#080808] text-[11px] sm:text-xs font-bold shrink-0">
                       {item.layer}
                     </span>
-                    <h3 className="text-xs sm:text-sm font-bold text-[#f2efe9]">{item.title}</h3>
+                    <h2 className="text-xs sm:text-sm font-bold text-[#f2efe9]">{item.title}</h2>
                   </div>
                   <p className="text-xs sm:text-sm text-[#88857e] leading-relaxed">{item.desc}</p>
                 </div>
@@ -136,7 +140,7 @@ export default function HowItWorksPage() {
         <section className="panel-frame">
           <div className="panel-header">
             <span>DATA PLANE (GO 1.23) // PUBLISHED SDK: proxy-go/pkg/fuzzload@v1.0.1</span>
-            <span>4.8–7.5 ns/op · 0 B/op · 0 allocs/op</span>
+            <span>~7.5 ns/op · 0 B/op · 0 allocs/op</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#222220] font-mono text-xs">
             <div className="p-5 space-y-2">
@@ -188,7 +192,7 @@ export default function HowItWorksPage() {
         </div>
       </main>
 
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

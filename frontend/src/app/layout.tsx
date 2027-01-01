@@ -1,7 +1,23 @@
 import type { Metadata, Viewport } from "next";
+import { Barlow_Condensed, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const SITE_URL = "https://fuzzload.tanisheesh.in";
+const barlowCondensed = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: ["700", "800", "900"],
+  variable: "--font-barlow-condensed",
+});
+const plexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex-sans",
+});
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex-mono",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -14,7 +30,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "FuzzLoad — Adaptive L7 Load Balancing via ANFIS & Genetic Programming",
+    default: "FuzzLoad: Adaptive Load Balancing with ANFIS and GP",
     template: "%s | FuzzLoad",
   },
   description:
@@ -37,25 +53,6 @@ export const metadata: Metadata = {
     "Soft Computing",
     "Tanish Poddar",
   ],
-  alternates: {
-    canonical: SITE_URL,
-  },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: SITE_URL,
-    siteName: "FuzzLoad",
-    title: "FuzzLoad — Adaptive L7 Load Balancing via ANFIS & Genetic Programming",
-    description:
-      "Stop routing traffic blindly. FuzzLoad decouples a lock-free Go Reverse Proxy from a 5-Layer Neuro-Fuzzy (ANFIS) Fast Loop and Symbolic Genetic Programming Slow Loop.",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "FuzzLoad — Adaptive L7 Load Balancing via ANFIS & Genetic Programming",
-    description:
-      "Lock-free Go Reverse Proxy + 5-Layer Takagi-Sugeno ANFIS (500ms online backprop) + Symbolic Genetic Programming over a 60s Digital Twin replay buffer.",
-    creator: "@tanisheeshh",
-  },
   robots: {
     index: true,
     follow: true,
@@ -75,40 +72,13 @@ export const metadata: Metadata = {
   category: "technology",
 };
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "FuzzLoad",
-  operatingSystem: "Linux, Windows, macOS, Docker",
-  applicationCategory: "DeveloperApplication",
-  url: SITE_URL,
-  author: {
-    "@type": "Person",
-    name: "Tanish Poddar",
-    url: "https://tanisheesh.in",
-  },
-  description:
-    "Adaptive Web Server Load Balancing Using Genetic Programming and 5-Layer Takagi-Sugeno Neuro-Fuzzy Control.",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-  },
-};
-
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <head>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-      </head>
+    <html lang="en" className={`${barlowCondensed.variable} ${plexSans.variable} ${plexMono.variable}`}>
       <body className="min-h-screen overflow-x-hidden antialiased selection:bg-[#ff5500] selection:text-black">
         {children}
       </body>

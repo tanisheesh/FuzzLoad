@@ -1,7 +1,8 @@
-import React from "react";
 import Link from "next/link";
+import { HealthStatus } from "@/components/health-status";
+import { GITHUB_URL } from "@/lib/site";
 
-export default function Footer() {
+export function SiteFooter() {
   return (
     <footer className="border-t border-[#222220] bg-[#080808] text-[#88857e] mt-12 sm:mt-20">
       <div className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6 font-mono text-xs">
@@ -29,16 +30,7 @@ export default function Footer() {
               FUZZLOAD // ADAPTIVE L7 CONTROL PLANE
             </div>
             <div className="text-[10px] sm:text-[11px] text-[#88857e] leading-relaxed">
-              Built by{" "}
-              <a
-                href="https://tanisheesh.in"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#f2efe9] hover:text-[#ff5500] underline underline-offset-2"
-              >
-                Tanish Poddar
-              </a>{" "}
-              · Go Reverse Proxy + 5-Layer Takagi-Sugeno ANFIS + Symbolic GP
+              Go Reverse Proxy + 5-Layer Takagi-Sugeno ANFIS + Symbolic GP
             </div>
           </div>
         </div>
@@ -65,13 +57,64 @@ export default function Footer() {
             Go SDK ↗
           </a>
           <a
-            href="https://github.com/tanisheesh/FuzzLoad"
+            href={GITHUB_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="text-[#f2efe9] hover:text-[#ff5500] transition"
           >
             GitHub ↗
           </a>
+        </div>
+      </div>
+
+      <div className="border-t border-[#222220]">
+        <div className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 font-mono text-[11px]">
+          <p>
+            © {new Date().getFullYear()} |{" "}
+            <a
+              href="https://tanisheesh.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#f2efe9] hover:text-[#ff5500] underline underline-offset-2"
+            >
+              Tanish Poddar
+            </a>{" "}
+            — crafted with{" "}
+            <span aria-hidden="true" className="text-[#ff2a2a]">
+              ❤
+            </span>
+          </p>
+          <nav aria-label="Status, legal, and support" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <HealthStatus />
+            <a href="/api-docs" className="hover:text-[#ff5500] transition">
+              API Docs
+            </a>
+            <Link href="/privacy" className="hover:text-[#ff5500] transition">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-[#ff5500] transition">
+              Terms
+            </Link>
+            <a
+              href="https://github.com/sponsors/tanisheesh"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#ff5500] transition"
+            >
+              <span aria-hidden="true" className="text-[#ff5500]">
+                ♥
+              </span>{" "}
+              Sponsor
+            </a>
+            <a
+              href="https://buymeacoffee.com/tanisheesh"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#ff5500] transition"
+            >
+              Buy Me a Coffee
+            </a>
+          </nav>
         </div>
       </div>
     </footer>

@@ -1,3 +1,5 @@
+import { MODELLED_BENCHMARK } from "./benchmark-results.ts";
+
 export interface ChaosState {
   cpu_spike: boolean;
   mem_leak: boolean;
@@ -316,7 +318,7 @@ export function createInitialFallbackState(): FuzzLoadClusterState {
     base_rps: 420,
     current_rps: 420,
     blending_lambda: 0.58,
-    go_proxy_connected: true,
+    go_proxy_connected: false,
     summary: initialSummary,
     nodes: [
       {
@@ -489,63 +491,7 @@ export function createInitialFallbackState(): FuzzLoadClusterState {
       error_rate_pct: 0.0,
       jains_fairness: 0.968,
     })),
-    benchmark: [
-      {
-        algorithm: "round_robin",
-        label: "Round Robin (Static)",
-        p50_latency_ms: 48.6,
-        p95_latency_ms: 112.4,
-        p99_latency_ms: 156.8,
-        throughput_rps: 438.2,
-        error_rate_pct: 4.15,
-        jains_fairness: 0.712,
-        weights: [0.25, 0.25, 0.25, 0.25],
-      },
-      {
-        algorithm: "least_connections",
-        label: "Least Connections",
-        p50_latency_ms: 36.2,
-        p95_latency_ms: 78.5,
-        p99_latency_ms: 109.4,
-        throughput_rps: 461.0,
-        error_rate_pct: 1.85,
-        jains_fairness: 0.834,
-        weights: [0.33, 0.21, 0.28, 0.18],
-      },
-      {
-        algorithm: "weighted_round_robin",
-        label: "Weighted Round Robin",
-        p50_latency_ms: 33.8,
-        p95_latency_ms: 71.2,
-        p99_latency_ms: 98.7,
-        throughput_rps: 466.5,
-        error_rate_pct: 1.42,
-        jains_fairness: 0.861,
-        weights: [0.444, 0.222, 0.222, 0.111],
-      },
-      {
-        algorithm: "anfis_only",
-        label: "ANFIS Neuro-Fuzzy Only",
-        p50_latency_ms: 23.4,
-        p95_latency_ms: 42.6,
-        p99_latency_ms: 61.2,
-        throughput_rps: 477.8,
-        error_rate_pct: 0.24,
-        jains_fairness: 0.946,
-        weights: [0.46, 0.11, 0.33, 0.1],
-      },
-      {
-        algorithm: "fuzzload",
-        label: "FuzzLoad (GP + ANFIS)",
-        p50_latency_ms: 19.8,
-        p95_latency_ms: 34.2,
-        p99_latency_ms: 49.5,
-        throughput_rps: 479.6,
-        error_rate_pct: 0.04,
-        jains_fairness: 0.974,
-        weights: [0.51, 0.07, 0.35, 0.07],
-      },
-    ],
+    benchmark: MODELLED_BENCHMARK,
   };
 }
 

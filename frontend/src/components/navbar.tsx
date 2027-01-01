@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -27,7 +26,7 @@ function FuzzLoadLogo() {
   );
 }
 
-export default function Navbar() {
+export function Navbar() {
   const pathname = usePathname();
 
   const navLinks = [
@@ -54,13 +53,14 @@ export default function Navbar() {
         </Link>
 
         {/* Center Navigation (Desktop) */}
-        <nav className="hidden md:flex items-center h-full">
+        <nav aria-label="Main navigation" className="hidden md:flex items-center h-full">
           {navLinks.map((item) => {
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={`h-14 px-3.5 lg:px-5 flex items-center gap-2 font-mono text-[11px] lg:text-xs tracking-wider border-l border-[#222220] last:border-r transition-colors whitespace-nowrap ${
                   active
                     ? "bg-[#151515] text-[#ff5500] border-b-2 border-b-[#ff5500]"
@@ -104,7 +104,7 @@ export default function Navbar() {
 
       {/* Mobile Navigation Strip */}
       <nav
-        aria-label="Mobile Navigation"
+        aria-label="Mobile navigation"
         className="grid grid-cols-4 md:hidden border-t border-[#222220] bg-[#0b0b0b]"
       >
         {navLinks.map((item) => {
@@ -113,6 +113,7 @@ export default function Navbar() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={`py-2.5 px-1 text-center font-mono text-[10px] tracking-wider border-r border-[#222220] last:border-r-0 truncate ${
                 active
                   ? "text-[#ff5500] bg-[#151515] font-bold border-b-2 border-b-[#ff5500]"
