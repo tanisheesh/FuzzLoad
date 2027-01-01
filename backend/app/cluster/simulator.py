@@ -7,10 +7,14 @@ import logging
 import math
 import os
 import random
+import threading
 import time
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from functools import wraps
+from typing import Any, Concatenate, ParamSpec, TypeVar
+from urllib.parse import urlparse
 
 from app.ai_engine.anfis import TakagiSugenoANFIS
 from app.ai_engine.art_bam_memory import (
@@ -36,6 +40,40 @@ VALID_TRAFFIC_PROFILES = (
     "flash_crowd",
     "chaos_burst",
 )
+
+
+VALID_FAULT_TYPES = ("cpu_spike", "mem_leak", "io_lag", "offline")
+
+P = ParamSpec("P")
+R = TypeVar("R")
+
+
+def _env_number(name: str, default: float) -> float:
+    """Read a numeric env var, treating an unset, empty or invalid value as the default."""
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value):
+        logger.warning("Ignoring invalid %s=%r, using %s", name, raw, default)
+        return default
+    return value
+
+
+def _locked(
+    method: Callable[Concatenate[FuzzLoadClusterController, P], R],
+) -> Callable[Concatenate[FuzzLoadClusterController, P], R]:
+    """Serialize controller access between the control loop and API worker threads."""
+
+    @wraps(method)
+    def wrapper(self: FuzzLoadClusterController, /, *args: P.args, **kwargs: P.kwargs) -> R:
+        with self.lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
 
 
 def _clip(val: float, low: float, high: float) -> float:
@@ -118,19 +156,20 @@ class FuzzLoadClusterController:
     """Orchestrates the Fast Loop (ANFIS 500ms) and Slow Loop (GP 6s) with the Data Plane."""
 
     def __init__(self) -> None:
+        self.lock = threading.RLock()
         self.anfis = TakagiSugenoANFIS(
-            learning_rate=float(os.getenv("ANFIS_LEARNING_RATE", "0.015")),
-            sla_target_ms=float(os.getenv("ANFIS_SLA_TARGET_MS", "85.0")),
+            learning_rate=_env_number("ANFIS_LEARNING_RATE", 0.015),
+            sla_target_ms=_env_number("ANFIS_SLA_TARGET_MS", 85.0),
         )
         self.gp = GeneticProgrammingOptimizer(
-            population_size=int(os.getenv("GP_POPULATION_SIZE", "36")),
+            population_size=int(_env_number("GP_POPULATION_SIZE", 36)),
             max_depth=4,
         )
         self.art1 = AdaptiveResonanceART1(num_features=4, vigilance=0.70)
         self.art2 = AdaptiveResonanceART2(vigilance=0.86, learning_rate=0.18)
         self.bam = ExponentialBAMAssociativeMemory(gamma=2.4)
         self.last_art_bam_state: dict[str, Any] = {}
-        self.blending_lambda = float(os.getenv("GP_BLENDING_LAMBDA", "0.58"))
+        self.blending_lambda = _clip(_env_number("GP_BLENDING_LAMBDA", 0.58), 0.0, 1.0)
         env_policy = os.getenv("FUZZLOAD_POLICY", "fuzzload").strip()
         self.algorithm: str = env_policy if env_policy in VALID_ALGORITHMS else "fuzzload"
         self.traffic_profile: str = "sine_wave"
@@ -138,7 +177,7 @@ class FuzzLoadClusterController:
         self.current_rps: int = 420
         self.tick_count: int = 0
         self.start_time: float = time.time()
-        self.go_proxy_url: str = os.getenv("GO_PROXY_URL", "http://127.0.0.1:8080")
+        self.go_proxy_url: str = os.getenv("GO_PROXY_URL", "").strip().rstrip("/") or "http://127.0.0.1:8080"
         self.go_proxy_connected: bool = False
         self.telemetry_source: str = "digital_twin"
 
@@ -179,8 +218,6 @@ class FuzzLoadClusterController:
             port = 80
             display_host = f"upstream-{idx + 1}"
             try:
-                from urllib.parse import urlparse
-
                 p_url = urlparse(raw_url)
                 if p_url.port:
                     port = p_url.port
@@ -189,7 +226,7 @@ class FuzzLoadClusterController:
                 # Build display label strictly from hostname + port (never leak credentials or query strings)
                 if p_url.hostname:
                     display_host = f"{p_url.hostname}:{port}" if p_url.port else p_url.hostname
-            except Exception:
+            except ValueError:
                 port = 9001 + idx
 
             raw_weight = parsed_w[idx] if idx < len(parsed_w) else default_w
@@ -330,6 +367,7 @@ class FuzzLoadClusterController:
         total = sum(raw) + 1e-9
         return [w / total for w in raw]
 
+    @_locked
     def step_fast_loop(self, sync_go: bool = True) -> dict[str, Any]:
         """Execute one 500ms ANFIS fast control loop tick."""
         self.tick_count += 1
@@ -566,12 +604,14 @@ class FuzzLoadClusterController:
         except Exception:
             self.go_proxy_connected = False
 
+    @_locked
     def set_algorithm(self, algorithm: str) -> dict[str, Any]:
         if algorithm not in VALID_ALGORITHMS:
             raise ValueError(f"Unsupported algorithm '{algorithm}'. Choose from {VALID_ALGORITHMS}")
         self.algorithm = algorithm
         return self.step_fast_loop(sync_go=True)
 
+    @_locked
     def set_traffic_profile(self, profile: str, base_rps: int | None = None) -> dict[str, Any]:
         if profile not in VALID_TRAFFIC_PROFILES:
             raise ValueError(f"Unsupported traffic profile '{profile}'. Choose from {VALID_TRAFFIC_PROFILES}")
@@ -580,13 +620,14 @@ class FuzzLoadClusterController:
             self.base_rps = max(60, min(1500, int(base_rps)))
         return self.step_fast_loop(sync_go=True)
 
+    @_locked
     def inject_chaos(self, node_id: str, fault_type: str, enabled: bool) -> dict[str, Any]:
         target = next((n for n in self.nodes if n.node_id == node_id), None)
         if target is None:
             raise ValueError(f"Unknown node_id '{node_id}'")
         if fault_type == "clear_all":
             target.chaos = ChaosConfig()
-        elif hasattr(target.chaos, fault_type):
+        elif fault_type in VALID_FAULT_TYPES:
             setattr(target.chaos, fault_type, bool(enabled))
         else:
             raise ValueError(f"Unknown fault_type '{fault_type}'")
@@ -595,6 +636,7 @@ class FuzzLoadClusterController:
         self.step_fast_loop(sync_go=False)
         return self.step_fast_loop(sync_go=True)
 
+    @_locked
     def trigger_gp_evolution(self, generations: int = 5) -> dict[str, Any]:
         generations = max(1, min(20, int(generations)))
         self.gp.evolve_generation(self.replay_buffer, generations=generations)
@@ -604,8 +646,22 @@ class FuzzLoadClusterController:
         )
         return self.step_fast_loop(sync_go=True)
 
+    @_locked
+    def score_probe(self, cpu: float, norm_latency: float, error_rate: float, cores: float) -> tuple[float, float]:
+        """Return the (ANFIS, GP) scores for one externally probed target."""
+        anfis_score, _ = self.anfis.forward_single([cpu, 0.30, norm_latency, 0.25])
+        gp_score = self.gp.score_nodes(
+            [{"CPU": cpu, "MEM": 0.30, "LAT": norm_latency, "CONN": 0.25, "ERR": error_rate, "CAP": cores}]
+        )[0]
+        return anfis_score, gp_score
+
+    @_locked
     def run_comparative_benchmark(self) -> list[dict[str, Any]]:
-        """Run a controlled head-to-head benchmark across all 5 algorithms under identical load + chaos."""
+        """Evaluate the analytical queueing model for 5 policies under identical load + chaos.
+
+        Each policy is represented by a fixed routing vector, so this compares modelled outcomes.
+        It does not measure live traffic (see `bench/run_benchmark.py --live-go` for that).
+        """
         results: list[dict[str, Any]] = []
         test_rps = 480.0
         node_caps = [4.0, 2.0, 2.0, 1.0]
@@ -670,6 +726,7 @@ class FuzzLoadClusterController:
         self.last_benchmark = results
         return results
 
+    @_locked
     def get_full_state(self) -> dict[str, Any]:
         latest_metric = self.metrics_history[-1] if self.metrics_history else {}
         return {

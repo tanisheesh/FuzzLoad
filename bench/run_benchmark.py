@@ -1,8 +1,8 @@
 """Reproducible Benchmark Suite for FuzzLoad vs Classical Load-Balancing Policies.
 
 Supports two modes:
-  1. Default (Digital Twin): Executes a controlled 5-policy comparative evaluation
-     across heterogeneous worker nodes under burst + chaos conditions.
+  1. Default (Digital Twin): Evaluates a deterministic queueing model for 5 policies, each
+     represented by a fixed routing vector, on a heterogeneous cluster under chaos.
   2. Live Go Proxy (--live-go): Fires concurrent HTTP requests directly against a
      running FuzzLoad Go Reverse Proxy (:8080) across each routing policy and measures
      true socket P50 / P95 / P99 latencies and throughput.
@@ -44,6 +44,11 @@ def run_live_go_benchmark(proxy_url: str, total_requests: int, concurrency: int)
         ("fuzzload", "FuzzLoad (GP + ANFIS)", {"node-1": 0.51, "node-2": 0.07, "node-3": 0.35, "node-4": 0.07}),
     ]
 
+    headers = {"Content-Type": "application/json"}
+    token = os.getenv("FUZZLOAD_ADMIN_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
     print(f"# FuzzLoad — Live Go Data-Plane Benchmark ({total_requests} reqs @ concurrency={concurrency})\n")
     print("| Algorithm | P50 (ms) | P95 Tail (ms) | P99 (ms) | Throughput (RPS) | Error Rate (%) |")
     print("|---|---:|---:|---:|---:|---:|")
@@ -53,7 +58,7 @@ def run_live_go_benchmark(proxy_url: str, total_requests: int, concurrency: int)
         req = urllib.request.Request(
             f"{proxy_url.rstrip('/')}/api/weights",
             data=payload,
-            headers={"Content-Type": "application/json"},
+            headers=headers,
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=3.0) as resp:
@@ -92,7 +97,7 @@ def run_digital_twin_benchmark() -> None:
     ctrl = FuzzLoadClusterController()
     results = ctrl.run_comparative_benchmark()
 
-    print("# FuzzLoad — Verified Comparative Benchmark Results\n")
+    print("# FuzzLoad — Modelled Comparative Benchmark Results\n")
     print("| Algorithm | P50 (ms) | P95 Tail (ms) | P99 (ms) | Throughput (RPS) | Error Rate (%) | Jain's Fairness |")
     print("|---|---:|---:|---:|---:|---:|---:|")
     for r in results:

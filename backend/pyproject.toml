@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fuzzload"
-version = "1.0.0"
+version = "1.1"
 description = "FuzzLoad Adaptive Load Balancer SDK & Soft-Computing AI Control Plane (5-Layer ANFIS + Genetic Programming)"
 requires-python = ">=3.11"
 dependencies = [
@@ -15,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "httpx>=0.27.0",
     "pytest>=8.0.0",
     "ruff>=0.6.0",
 ]
