@@ -1,0 +1,21 @@
+{
+  "title": "FuzzLoad: Adaptive Web Server Load Balancing Using Genetic Programming and Neuro-Fuzzy Control",
+  "description": "A Go reverse proxy and SDK whose routing weights are tuned at run time by a Python control plane. The control plane combines fuzzy rules, a five-layer Takagi-Sugeno ANFIS, and genetic programming evaluated on a replay simulator. The repository also contains a web dashboard and a benchmark that compares five routing policies under an injected fault.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "GPL-3.0-or-later",
+  "creators": [
+    {
+      "name": "Poddar, Tanish",
+      "orcid": "0009-0008-3809-4192"
+    }
+  ],
+  "keywords": ["load balancing", "neuro-fuzzy control", "ANFIS", "genetic programming", "reverse proxy"],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/tanisheesh/FuzzLoad",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

@@ -109,6 +109,21 @@ Move L4 packet forwarding into a Linux eBPF/XDP kernel-bypass program reading we
 
 ---
 
+## Citation
+
+If you use FuzzLoad in your research, please cite it (metadata in [CITATION.cff](CITATION.cff)):
+
+```bibtex
+@software{tanisheesh_FuzzLoad,
+  author = "Poddar, Tanish",
+  title  = "FuzzLoad",
+  year   = "2026",
+  url    = "https://github.com/tanisheesh/FuzzLoad"
+}
+```
+
+---
+
 <div align="center">
 
 <h3>Tanish Poddar</h3>

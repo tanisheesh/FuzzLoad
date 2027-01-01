@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "FuzzLoad"
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+authors:
+  - family-names: "Poddar"
+    given-names: "Tanish"
+    email: "hi@tanisheesh.in"
+    orcid: "https://orcid.org/0009-0008-3809-4192"
+    website: "https://tanisheesh.in"
+repository-code: "https://github.com/tanisheesh/FuzzLoad"
+url: "https://fuzzload.tanisheesh.in"
+abstract: "Adaptive web server load balancing using genetic programming and neuro-fuzzy control."
+keywords:
+  - "load balancing"
+  - "neuro-fuzzy control"
+  - "ANFIS"
+  - "genetic programming"
+  - "reverse proxy"
+license: GPL-3.0-or-later
+version: "1.0"
+date-released: "2026-11-21"
