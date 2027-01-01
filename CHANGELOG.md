@@ -10,6 +10,8 @@ All notable changes to **FuzzLoad** are documented here.
 - Web app: `/api/health`, interactive `/api-docs` with `/api/openapi.json`, `/privacy`, `/terms`, `/llms.txt`, `/indexnow-key.txt`, a real 404 page, and an error page
 - Footer with live service status, legal links, and sponsor links
 - The live benchmark injects its own fault on Node-2, so its results can be reproduced
+- The production dashboard runs against a live Go + Python cluster on Render, and falls back to the in-browser simulation while it sleeps
+- `CITATION.cff` and `.zenodo.json`
 
 ### 🎊 Improved
 - Pages are rendered on the server with their own titles, descriptions, and canonical URLs, and fonts are self-hosted

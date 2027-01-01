@@ -11,7 +11,7 @@ For local development, see [SETUP.md](SETUP.md).
 | Component | Host / Service | Region & Runtime | Configured Limits / Quotas |
 |---|---|---|---|
 | **Frontend Dashboard (`frontend/`)** | Vercel (Free) | `bom1` (India) · Node `22.x` · Fluid Compute | `30s` timeout · sourcemaps protected · docs-only builds ignored |
-| **Go Proxy + Python Control Plane** | Render (Free Docker) *or* AWS EC2 (`t3.micro`) | Multi-stage `golang:1.27-alpine` + `python:3.15-slim` | `512 MB` RAM on Render (sleeps after 15m idle; UI Digital Twin hides cold start) |
+| **Go Proxy + Python Control Plane** | Render (Free Docker, [`fuzzload-api.onrender.com`](https://fuzzload-api.onrender.com/api/health)) *or* AWS EC2 (`t3.micro`) | `singapore` on Render · Multi-stage `golang:1.27-alpine` + `python:3.15-slim` | `512 MB` RAM on Render (sleeps after 15m idle; UI Digital Twin hides cold start) |
 | **Go SDK Package** | Go Module Proxy (`pkg.go.dev`) | Public tag `proxy-go/v1.0.1` | Immutable Go checksum DB (`sum.golang.org`) |
 | **DNS & TLS** | GoDaddy → Vercel | `fuzzload.tanisheesh.in` | CNAME + automatic Vercel TLS certificate |
 
@@ -23,7 +23,7 @@ Configure variables in the host dashboard (encrypted at rest; never commit). Ful
 
 | Variable | Required | Host Location | Sensitivity |
 |---|---|---|---|
-| `NEXT_PUBLIC_API_URL` | ❌ (falls back to Digital Twin) | Vercel → Project → Environment Variables | Public origin URL |
+| `NEXT_PUBLIC_API_URL` | ❌ (falls back to Digital Twin) | Vercel → Project → Environment Variables (Production: `https://fuzzload-api.onrender.com`) | Public origin URL |
 | `NEXT_PUBLIC_APP_URL` | ❌ (default `https://fuzzload.tanisheesh.in`) | Vercel | Public origin URL |
 | `INDEXNOW_KEY` | ❌ | Vercel, and a GitHub Actions variable for `seo-ping.yml` | Low (served publicly) |
 | `FUZZLOAD_ADMIN_TOKEN` | ❌ in the unified image, ✅ if the proxy and control plane are on different hosts | Render / Docker | High |
@@ -49,7 +49,7 @@ Configure variables in the host dashboard (encrypted at rest; never commit). Ful
 
 ### Backend Cluster — Render (Free Multi-Stage Docker) or AWS EC2
 
-- **Render (`render.yaml`):** Connect `tanisheesh/FuzzLoad` → Docker runtime → root `./Dockerfile` → health check `/api/health`.
+- **Render (`render.yaml`):** Connect `tanisheesh/FuzzLoad` → Docker runtime → root `./Dockerfile` → health check `/api/health`. The control API has no login, so treat the hosted cluster as a shared demo and never point it at real upstreams.
 - **AWS EC2 / Self-Host Docker Compose:**
   ```bash
   git clone https://github.com/tanisheesh/FuzzLoad.git && cd FuzzLoad
@@ -92,6 +92,9 @@ curl -s https://fuzzload.tanisheesh.in/api/health
 for path in robots.txt sitemap.xml llms.txt api-docs no-such-page; do
   curl -s -o /dev/null -w "$path %{http_code}\n" "https://fuzzload.tanisheesh.in/$path"
 done
+
+# Live control plane (the first call after 15 idle minutes is slow)
+curl -s https://fuzzload-api.onrender.com/api/health
 
 # 3. Verify SSRF guard blocks loopback probe targets on /api/probe
 curl -s -X POST https://fuzzload.tanisheesh.in/api/probe \
