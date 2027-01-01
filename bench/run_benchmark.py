@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import http.client
 import json
 import math
 import os
@@ -35,6 +36,21 @@ def _percentile(sorted_vals: list[float], q: float) -> float:
     return sorted_vals[lo] + (sorted_vals[hi] - sorted_vals[lo]) * (pos - lo)
 
 
+def _post_admin(proxy_url: str, path: str, payload: dict) -> None:
+    headers = {"Content-Type": "application/json"}
+    token = os.getenv("FUZZLOAD_ADMIN_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(
+        f"{proxy_url.rstrip('/')}{path}",
+        data=json.dumps(payload).encode("utf-8"),
+        headers=headers,
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=3.0) as resp:
+        resp.read()
+
+
 def run_live_go_benchmark(proxy_url: str, total_requests: int, concurrency: int) -> None:
     policies = [
         ("round_robin", "Round Robin (Static)", {"node-1": 0.25, "node-2": 0.25, "node-3": 0.25, "node-4": 0.25}),
@@ -44,25 +60,12 @@ def run_live_go_benchmark(proxy_url: str, total_requests: int, concurrency: int)
         ("fuzzload", "FuzzLoad (GP + ANFIS)", {"node-1": 0.51, "node-2": 0.07, "node-3": 0.35, "node-4": 0.07}),
     ]
 
-    headers = {"Content-Type": "application/json"}
-    token = os.getenv("FUZZLOAD_ADMIN_TOKEN", "").strip()
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-
     print(f"# FuzzLoad — Live Go Data-Plane Benchmark ({total_requests} reqs @ concurrency={concurrency})\n")
     print("| Algorithm | P50 (ms) | P95 Tail (ms) | P99 (ms) | Throughput (RPS) | Error Rate (%) |")
     print("|---|---:|---:|---:|---:|---:|")
 
     for algo_id, label, weights in policies:
-        payload = json.dumps({"algorithm": algo_id, "weights": weights}).encode("utf-8")
-        req = urllib.request.Request(
-            f"{proxy_url.rstrip('/')}/api/weights",
-            data=payload,
-            headers=headers,
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=3.0) as resp:
-            _ = resp.read()
+        _post_admin(proxy_url, "/api/weights", {"algorithm": algo_id, "weights": weights})
 
         latencies: list[float] = []
         errors = 0
@@ -73,7 +76,7 @@ def run_live_go_benchmark(proxy_url: str, total_requests: int, concurrency: int)
                 with urllib.request.urlopen(f"{proxy_url.rstrip('/')}/work", timeout=5.0) as r:
                     _ = r.read()
                     return (time.perf_counter() - t0) * 1000.0, r.status >= 500
-            except Exception:
+            except (OSError, http.client.HTTPException):
                 return (time.perf_counter() - t0) * 1000.0, True
 
         wall_start = time.perf_counter()
@@ -116,7 +119,12 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.live_go:
-        run_live_go_benchmark(args.proxy_url, args.requests, args.concurrency)
+        # Same fault as the modelled benchmark: CPU and I/O contention on node-2.
+        _post_admin(args.proxy_url, "/api/chaos", {"node_id": "node-2", "chaos": {"cpu_spike": True, "io_lag": True}})
+        try:
+            run_live_go_benchmark(args.proxy_url, args.requests, args.concurrency)
+        finally:
+            _post_admin(args.proxy_url, "/api/chaos", {"node_id": "node-2", "chaos": {}})
     else:
         run_digital_twin_benchmark()
 
