@@ -65,7 +65,7 @@ git push origin proxy-go/v1.1.0
 
 ### Repository release
 
-`git tag v1.1 && git push origin v1.1` runs `release.yml`: it creates a GitHub Release and pushes the root `Dockerfile` image to `ghcr.io/tanisheesh/fuzzload`. Versions have two numbers; only Go module tags and `package.json` add `.0`.
+`git tag v1.1 && git push origin v1.1` runs `release.yml`: it creates a GitHub Release and pushes the root `Dockerfile` image to `ghcr.io/tanisheesh/fuzzload`. It also archives the source on Zenodo, which gives every version a permanent DOI that cannot be deleted. Versions have two numbers; only Go module tags and `package.json` add `.0`.
 
 ---
 

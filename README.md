@@ -26,6 +26,7 @@
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
   <a href="https://pkg.go.dev/github.com/tanisheesh/FuzzLoad/proxy-go/pkg/fuzzload"><img src="https://img.shields.io/badge/Go_SDK-pkg.go.dev-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go SDK"></a>
+  <a href="https://doi.org/10.5281/zenodo.25884567"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25884567-007EC6?style=flat-square" alt="DOI"></a>
   <img src="https://img.shields.io/badge/License-GPL--3.0-FF5500?style=flat-square" alt="License">
   <a href="https://github.com/sponsors/tanisheesh"><img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
   <a href="https://buymeacoffee.com/tanisheesh"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
@@ -115,10 +116,12 @@ If you use FuzzLoad in your research, please cite it (metadata in [CITATION.cff]
 
 ```bibtex
 @software{tanisheesh_FuzzLoad,
-  author = "Poddar, Tanish",
-  title  = "FuzzLoad",
-  year   = "2027",
-  url    = "https://github.com/tanisheesh/FuzzLoad"
+  author    = "Poddar, Tanish",
+  title     = "FuzzLoad",
+  year      = "2027",
+  publisher = "Zenodo",
+  doi       = "10.5281/zenodo.25884567",
+  url       = "https://doi.org/10.5281/zenodo.25884567"
 }
 ```
 
