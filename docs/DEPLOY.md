@@ -12,7 +12,7 @@ For local development, see [SETUP.md](SETUP.md).
 |---|---|---|---|
 | **Frontend Dashboard (`frontend/`)** | Vercel (Free) | `bom1` (India) · Node `22.x` · Fluid Compute | `30s` timeout · sourcemaps protected · docs-only builds ignored |
 | **Go Proxy + Python Control Plane** | Render (Free Docker, [`fuzzload-api.onrender.com`](https://fuzzload-api.onrender.com/api/health)) *or* AWS EC2 (`t3.micro`) | `singapore` on Render · Multi-stage `golang:1.27-alpine` + `python:3.15-slim` | `512 MB` RAM on Render (sleeps after 15m idle; UI Digital Twin hides cold start) |
-| **Go SDK Package** | Go Module Proxy (`pkg.go.dev`) | Public tag `proxy-go/v1.0.1` | Immutable Go checksum DB (`sum.golang.org`) |
+| **Go SDK Package** | Go Module Proxy (`pkg.go.dev`) | Public tag `proxy-go/v1.1.0` | Immutable Go checksum DB (`sum.golang.org`) |
 | **DNS & TLS** | GoDaddy → Vercel | `fuzzload.tanisheesh.in` | CNAME + automatic Vercel TLS certificate |
 
 ---
@@ -102,7 +102,7 @@ curl -s -X POST https://fuzzload.tanisheesh.in/api/probe \
   -d '{"requestsPerTarget":1,"targets":[{"id":"t1","name":"local","url":"http://127.0.0.1:8000","cores":2}]}'
 
 # 4. Verify Go SDK package is indexed on pkg.go.dev
-curl -fsSI https://pkg.go.dev/github.com/tanisheesh/FuzzLoad/proxy-go/pkg/fuzzload@v1.0.1
+curl -fsSI https://pkg.go.dev/github.com/tanisheesh/FuzzLoad/proxy-go/pkg/fuzzload@v1.1.0
 ```
 
 - [ ] `https://fuzzload.tanisheesh.in`, `/dashboard`, `/playground`, and `/how-it-works` load cleanly on mobile (`375px`) and desktop (`1280px`) with zero console errors.

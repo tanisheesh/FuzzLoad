@@ -139,7 +139,7 @@ export default function HowItWorksPage() {
         {/* LOCK-FREE GO DATA PLANE & SDK SPECIFICATION */}
         <section className="panel-frame">
           <div className="panel-header">
-            <span>DATA PLANE (GO 1.23) // PUBLISHED SDK: proxy-go/pkg/fuzzload@v1.0.1</span>
+            <span>DATA PLANE (GO 1.23) // PUBLISHED SDK: proxy-go/pkg/fuzzload@v1.1.0</span>
             <span>~7.5 ns/op · 0 B/op · 0 allocs/op</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#222220] font-mono text-xs">

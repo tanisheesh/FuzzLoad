@@ -45,7 +45,7 @@ Static reverse-proxy load balancers rely on fixed heuristics like Round Robin or
 
 ## What you get
 
-- **Lock-Free Go Reverse Proxy & Published SDK (`proxy-go/pkg/fuzzload@v1.0.1`)** — Copy-on-Write `atomic.Pointer` routing table (`~7.5 ns/op`, `0 B/op`, `0 allocs/op`), lock-free latency ring buffer, passive circuit breaker, Prometheus `/metrics`, and standalone pure-Go adaptive mode.
+- **Lock-Free Go Reverse Proxy & Published SDK (`proxy-go/pkg/fuzzload@v1.1.0`)** — Copy-on-Write `atomic.Pointer` routing table (`~7.5 ns/op`, `0 B/op`, `0 allocs/op`), lock-free latency ring buffer, passive circuit breaker, Prometheus `/metrics`, and standalone pure-Go adaptive mode.
 - **5-Layer Neuro-Fuzzy (ANFIS) Fast Control Loop** — Maps `CPU`, `RAM`, `Latency`, and `Connections` into Gaussian + LR-Type membership sets, updates premise/consequent weights online every `500ms`, and cooperates with `ART1`/`ART2` clustering and `Exponential BAM` recall.
 - **Symbolic Genetic Programming + Bitwise FLC-GA Slow Loop** — Evolves human-readable mathematical expression trees and a 12-bit structural rule mask offline against a rolling 60-second telemetry replay buffer before promoting elite weights.
 - **Python SDK, CLI & Interactive Chaos Console** — Embed `from fuzzload import FuzzLoadRouter`, run `fuzzload start | probe | bench`, or test faults and real public HTTP endpoints live across `/dashboard` and `/playground`.

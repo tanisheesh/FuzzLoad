@@ -59,7 +59,7 @@ test.describe("smoke, layout, and accessibility", () => {
   test("interactive controls work on landing, dashboard, and playground", async ({ page }) => {
     // 1. Landing page: Go SDK tab default + CLI/Python/Docker tab switching + pkg.go.dev link
     await gotoHydrated(page, "/");
-    await expect(page.locator("pre")).toContainText("proxy-go/pkg/fuzzload@v1.0.1");
+    await expect(page.locator("pre")).toContainText("proxy-go/pkg/fuzzload@v1.1.0");
     await page.getByRole("button", { name: "CLI GATEWAY" }).click();
     await expect(page.locator("pre")).toContainText("fuzzload-proxy");
     await page.getByRole("button", { name: "PYTHON SDK" }).click();

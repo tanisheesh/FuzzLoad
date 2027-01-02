@@ -34,7 +34,7 @@ function goConfig(upstreams: WeightedUpstream[]): string {
     (u) =>
       `\t\t\t{ID: ${JSON.stringify(u.id)}, URL: ${JSON.stringify(u.url)}, CapacityCores: ${u.cores}, InitialWeight: ${u.weight.toFixed(2)}},`,
   );
-  return `// go get github.com/tanisheesh/FuzzLoad/proxy-go/pkg/fuzzload@v1.0.1
+  return `// go get github.com/tanisheesh/FuzzLoad/proxy-go/pkg/fuzzload@v1.1.0
 package main
 
 import (

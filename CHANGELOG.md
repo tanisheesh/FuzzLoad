@@ -16,6 +16,7 @@ All notable changes to **FuzzLoad** are documented here.
 - The live benchmark injects its own fault on Node-2, so its results can be reproduced
 - The production dashboard runs against a live Go + Python cluster on Render, and falls back to the in-browser simulation while it sleeps
 - `CITATION.cff` and `.zenodo.json`
+- Go SDK published as `proxy-go/v1.1.0` (Go module tags need a third number)
 
 ### 🎊 Improved
 - Dashboard styles moved to Tailwind CSS v4

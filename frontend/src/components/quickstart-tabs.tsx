@@ -5,7 +5,7 @@ import { useState } from "react";
 const QUICKSTART_TABS = {
   gosdk: {
     label: "GO SDK",
-    code: `// go get github.com/tanisheesh/FuzzLoad/proxy-go/pkg/fuzzload@v1.0.1
+    code: `// go get github.com/tanisheesh/FuzzLoad/proxy-go/pkg/fuzzload@v1.1.0
 import (
     "context"
     "log"
@@ -32,7 +32,7 @@ log.Fatal(http.ListenAndServe(":8080", proxy.ControlMux())) // routing: 0 allocs
   cli: {
     label: "CLI GATEWAY",
     code: `# 1. Start Go Data Plane Proxy (standalone pure-Go or Python-coupled)
-go install github.com/tanisheesh/FuzzLoad/proxy-go/cmd/fuzzload-proxy@v1.0.1
+go install github.com/tanisheesh/FuzzLoad/proxy-go/cmd/fuzzload-proxy@v1.1.0
 fuzzload-proxy --port 8080 --upstreams "http://10.0.1.11:8080,http://10.0.1.12:8080" --standalone-auto
 
 # 2. Or run Python ANFIS+GP Control Plane, live prober & 5-policy benchmark

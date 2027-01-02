@@ -63,7 +63,7 @@ Static reverse-proxy load balancers (Nginx, HAProxy, AWS ALB) route HTTP traffic
 
 ### Story 3 — Embedding FuzzLoad in a Standalone Go or Python Service
 *As a backend engineer, I want to install the Go SDK or Python SDK without needing the full UI stack.*
-- **Given** `go get github.com/tanisheesh/FuzzLoad/proxy-go/pkg/fuzzload@v1.0.1`, **When** I call `fuzzload.NewProxy(cfg)` + `proxy.StartAutoControlLoop(ctx, cfg)`, **Then** requests route through `SelectUpstream()` with `0 allocs/op` and automatically drain degraded upstreams on high latency or 5xx circuit trips.
+- **Given** `go get github.com/tanisheesh/FuzzLoad/proxy-go/pkg/fuzzload@v1.1.0`, **When** I call `fuzzload.NewProxy(cfg)` + `proxy.StartAutoControlLoop(ctx, cfg)`, **Then** requests route through `SelectUpstream()` with `0 allocs/op` and automatically drain degraded upstreams on high latency or 5xx circuit trips.
 
 ---
 
@@ -116,7 +116,7 @@ Static reverse-proxy load balancers (Nginx, HAProxy, AWS ALB) route HTTP traffic
 |---|---|---|---|
 | Frontend Hosting (Vercel Free `bom1`) | 100 GB bandwidth · 100 GB-hrs compute | `< 1 GB/mo` (static prerendered pages + on-demand `/api/probe`) | Docs-only commits ignored via `ignoreBuildStep` |
 | Backend Container (Render Free Docker) | 750 hrs/mo · 512 MB RAM | Single multi-stage container (`93 MB` RAM measured shortly after start) | Sleeps after 15m idle; UI Digital Twin hides cold start |
-| Go Module Proxy (`pkg.go.dev`) | Unlimited public OSS indexing | Immutable git tag (`proxy-go/v1.0.1`) | Zero hosting cost |
+| Go Module Proxy (`pkg.go.dev`) | Unlimited public OSS indexing | Immutable git tag (`proxy-go/v1.1.0`) | Zero hosting cost |
 
 ---
 
